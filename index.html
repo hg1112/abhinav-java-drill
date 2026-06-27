@@ -200,6 +200,18 @@
   .commit-remove:hover { color: var(--mock); background: rgba(239,68,68,0.1); }
   .commit-nav-pill { font-size: 0.68rem; padding: 1px 6px; border-radius: 99px; font-weight: 700; margin-left: 4px; }
 
+  /* ── GitHub config bar ── */
+  .gh-bar { background: var(--surface); border-bottom: 1px solid var(--border); padding: 10px 32px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .gh-bar label { font-size: 0.78rem; color: var(--muted); white-space: nowrap; }
+  .gh-config-input { background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 5px 10px; color: var(--text); font-size: 0.83rem; font-family: inherit; width: 160px; }
+  .gh-config-input:focus { outline: none; border-color: var(--project); }
+  .gh-save-btn { padding: 5px 14px; background: var(--surface2); border: 1px solid var(--border); border-radius: 6px; color: var(--text); font-size: 0.82rem; cursor: pointer; font-weight: 600; transition: border-color 0.15s; }
+  .gh-save-btn:hover { border-color: var(--project); }
+  .gh-status { font-size: 0.78rem; color: var(--muted); }
+  .gh-sync-btn { padding: 5px 12px; background: rgba(139,92,246,0.15); border: 1px solid rgba(139,92,246,0.35); border-radius: 6px; color: #c4b5fd; font-size: 0.8rem; font-weight: 600; cursor: pointer; transition: opacity 0.15s; white-space: nowrap; }
+  .gh-sync-btn:hover { opacity: 0.8; }
+  .gh-sync-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
   /* ── Scrollbar ── */
   ::-webkit-scrollbar { width: 6px; }
   ::-webkit-scrollbar-track { background: transparent; }
@@ -238,6 +250,15 @@
     <strong id="progressLabel">0 / 0 tasks done</strong>
   </div>
   <div class="bar-track"><div class="bar-fill" id="barFill" style="width:0%"></div></div>
+</div>
+
+<div class="gh-bar">
+  <label>⎇ Abhinav's GitHub</label>
+  <input type="text" id="gh-username" class="gh-config-input" placeholder="username" />
+  <span style="color:var(--muted);font-size:0.85rem">/</span>
+  <input type="text" id="gh-repo" class="gh-config-input" placeholder="repo-name" />
+  <button class="gh-save-btn" onclick="saveGhConfig()">Save</button>
+  <span id="gh-status" class="gh-status"></span>
 </div>
 
 <div class="main">
@@ -1927,6 +1948,80 @@ public class GlobalExceptionHandler {
     }
   }
 
+  // ── GitHub config ──
+  const DAY_DATES = {
+    1: { since: '2026-06-26', until: '2026-06-27' },
+    2: { since: '2026-06-27', until: '2026-06-28' },
+    3: { since: '2026-06-28', until: '2026-06-29' },
+    4: { since: '2026-06-29', until: '2026-06-30' },
+    5: { since: '2026-06-30', until: '2026-07-01' },
+    6: { since: '2026-07-01', until: '2026-07-06' },
+  };
+
+  function saveGhConfig() {
+    const u = document.getElementById('gh-username').value.trim();
+    const r = document.getElementById('gh-repo').value.trim();
+    if (!u || !r) { setGhStatus('Enter both username and repo', 'var(--mock)'); return; }
+    state.ghUsername = u;
+    state.ghRepo = r;
+    saveState(state);
+    setGhStatus('Saved — use "Sync from GitHub" on each day to pull commits', 'var(--done)');
+  }
+
+  function setGhStatus(msg, color) {
+    const el = document.getElementById('gh-status');
+    if (el) { el.textContent = msg; el.style.color = color || 'var(--muted)'; }
+  }
+
+  function loadGhConfig() {
+    const u = document.getElementById('gh-username');
+    const r = document.getElementById('gh-repo');
+    if (u && state.ghUsername) u.value = state.ghUsername;
+    if (r && state.ghRepo) r.value = state.ghRepo;
+    if (state.ghUsername && state.ghRepo) setGhStatus('Repo: ' + state.ghUsername + '/' + state.ghRepo, 'var(--done)');
+  }
+
+  async function syncCommits(day) {
+    const u = state.ghUsername, r = state.ghRepo;
+    if (!u || !r) { setGhStatus('Set GitHub username and repo above first', 'var(--mock)'); return; }
+    const btn = document.getElementById('sync-btn-' + day);
+    if (btn) { btn.disabled = true; btn.textContent = 'Syncing…'; }
+
+    const dates = DAY_DATES[day];
+    const url = `https://api.github.com/repos/${u}/${r}/commits?since=${dates.since}T00:00:00Z&until=${dates.until}T00:00:00Z&per_page=100`;
+
+    try {
+      const res = await fetch(url, { headers: { 'Accept': 'application/vnd.github.v3+json' } });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.message || 'HTTP ' + res.status + ' — check username/repo are correct and repo is public');
+      }
+      const data = await res.json();
+      if (!state['commits_' + day]) state['commits_' + day] = [];
+
+      let added = 0;
+      data.forEach(c => {
+        const sha = c.sha.substring(0, 7);
+        const existing = state['commits_' + day].some(x => x.sha === sha);
+        if (!existing) {
+          const msg = c.commit.message.split('\n')[0];
+          const d = new Date(c.commit.author.date);
+          const time = d.toLocaleDateString('en-US',{month:'short',day:'numeric'}) + ' · ' + d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+          state['commits_' + day].push({ message: '[' + sha + '] ' + msg, url: c.html_url, sha, time });
+          added++;
+        }
+      });
+      saveState(state);
+      refreshCommitCard(day);
+      updateSidebarCounts();
+      setGhStatus('Day ' + day + ': ' + added + ' new commit(s) synced (' + data.length + ' total)', 'var(--done)');
+    } catch (e) {
+      setGhStatus('Sync failed: ' + e.message, 'var(--mock)');
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = '⎇ Sync from GitHub'; }
+    }
+  }
+
   // ── Commits ──
   const COMMIT_TARGET = 5;
 
@@ -1939,12 +2034,10 @@ public class GlobalExceptionHandler {
     const count = commits.length;
     const met = count >= COMMIT_TARGET;
     const statusColor = met ? 'var(--done)' : count > 0 ? 'var(--java)' : 'var(--muted)';
-    const badge = met
-      ? count + ' commits ✓'
-      : count + ' / ' + COMMIT_TARGET + ' target';
+    const badge = met ? count + ' commits ✓' : count + ' / ' + COMMIT_TARGET + ' target';
 
     const listHtml = commits.length === 0
-      ? '<p class="commit-empty">No commits logged yet — paste a commit message or GitHub URL below.</p>'
+      ? '<p class="commit-empty">No commits yet — click "Sync from GitHub" to pull his commits for this day.</p>'
       : commits.map((c, i) => `
           <div class="commit-item">
             <span class="commit-dot"></span>
@@ -1961,12 +2054,14 @@ public class GlobalExceptionHandler {
       <div class="card">
         <div class="card-header">
           <span class="icon">📦</span> Daily Git Commits
-          <span style="margin-left:auto;background:${statusColor}20;color:${statusColor};border:1px solid ${statusColor}40;font-size:0.72rem;padding:2px 10px;border-radius:99px;font-weight:700;">${badge}</span>
+          <span style="margin-left:auto;display:flex;align-items:center;gap:8px;">
+            <span style="background:${statusColor}20;color:${statusColor};border:1px solid ${statusColor}40;font-size:0.72rem;padding:2px 10px;border-radius:99px;font-weight:700;">${badge}</span>
+            <button id="sync-btn-${day}" class="gh-sync-btn" onclick="syncCommits(${day})">⎇ Sync from GitHub</button>
+          </span>
         </div>
         <div class="card-body">
           <div class="commit-input-row">
-            <input type="text" id="commit-msg-${day}" placeholder="Commit message (e.g. Add Book entity and repository layer)" class="commit-input" onkeydown="if(event.key==='Enter')addCommit(${day})" />
-            <input type="text" id="commit-url-${day}" placeholder="GitHub commit URL (optional)" class="commit-url-input" onkeydown="if(event.key==='Enter')addCommit(${day})" />
+            <input type="text" id="commit-msg-${day}" placeholder="Or add a commit manually…" class="commit-input" onkeydown="if(event.key==='Enter')addCommit(${day})" />
             <button onclick="addCommit(${day})" class="commit-add-btn">+ Add</button>
           </div>
           <div id="commit-list-${day}">${listHtml}</div>
@@ -1981,13 +2076,13 @@ public class GlobalExceptionHandler {
 
   function addCommit(day) {
     const msgEl = document.getElementById('commit-msg-' + day);
-    const urlEl = document.getElementById('commit-url-' + day);
     const msg = msgEl ? msgEl.value.trim() : '';
     if (!msg) { if (msgEl) { msgEl.focus(); msgEl.style.borderColor='var(--mock)'; setTimeout(()=>msgEl.style.borderColor='',800); } return; }
     if (!state['commits_' + day]) state['commits_' + day] = [];
     const now = new Date();
     const time = now.toLocaleDateString('en-US',{month:'short',day:'numeric'}) + ' · ' + now.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
-    state['commits_' + day].push({ message: msg, url: urlEl ? urlEl.value.trim() : '', time });
+    state['commits_' + day].push({ message: msg, url: '', time });
+    if (msgEl) msgEl.value = '';
     saveState(state);
     refreshCommitCard(day);
     updateSidebarCounts();
@@ -2050,6 +2145,7 @@ public class GlobalExceptionHandler {
     if (state.activeDay) showDay(state.activeDay);
 
     insertCommitCards();
+    loadGhConfig();
     setupNotes();
     updateProgress();
     updateSidebarCounts();

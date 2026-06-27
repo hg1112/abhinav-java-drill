@@ -1,0 +1,2062 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Abhinav — 10-Day Java Drill</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --surface: #1a1d27;
+    --surface2: #22263a;
+    --border: #2e3250;
+    --text: #e2e4f0;
+    --muted: #6b7280;
+    --java: #f59e0b;
+    --spring: #10b981;
+    --project: #8b5cf6;
+    --mock: #ef4444;
+    --revision: #3b82f6;
+    --done: #10b981;
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; }
+
+  /* ── Header ── */
+  .header {
+    background: linear-gradient(135deg, #1a1d27 0%, #0f1117 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 28px 32px 24px;
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px;
+  }
+  .header-left h1 { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.5px; }
+  .header-left p { color: var(--muted); font-size: 0.88rem; margin-top: 4px; }
+  .countdown {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 14px 22px; text-align: center;
+  }
+  .countdown .num { font-size: 2.2rem; font-weight: 800; color: var(--mock); line-height: 1; }
+  .countdown .label { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin-top: 3px; }
+
+  /* ── Progress bar ── */
+  .progress-bar-wrap { padding: 20px 32px; background: var(--surface); border-bottom: 1px solid var(--border); }
+  .progress-bar-wrap .top { display: flex; justify-content: space-between; font-size: 0.82rem; color: var(--muted); margin-bottom: 8px; }
+  .progress-bar-wrap .top strong { color: var(--text); }
+  .bar-track { background: var(--surface2); border-radius: 99px; height: 8px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--spring), var(--project)); transition: width 0.5s ease; }
+
+  /* ── Layout ── */
+  .main { display: grid; grid-template-columns: 220px 1fr; min-height: calc(100vh - 160px); }
+
+  /* ── Sidebar ── */
+  .sidebar { border-right: 1px solid var(--border); padding: 20px 0; position: sticky; top: 0; height: calc(100vh - 160px); overflow-y: auto; }
+  .sidebar-title { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); padding: 0 18px 10px; }
+  .day-nav-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 18px; cursor: pointer; transition: background 0.15s;
+    border-left: 3px solid transparent; font-size: 0.88rem;
+  }
+  .day-nav-item:hover { background: var(--surface2); }
+  .day-nav-item.active { background: var(--surface2); border-left-color: var(--java); }
+  .day-nav-item.completed .dot { background: var(--done) !important; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .dot-java { background: var(--java); }
+  .dot-spring { background: var(--spring); }
+  .dot-project { background: var(--project); }
+  .dot-mock { background: var(--mock); }
+  .dot-revision { background: var(--revision); }
+  .check-count { margin-left: auto; font-size: 0.72rem; color: var(--muted); }
+
+  /* ── Content area ── */
+  .content { padding: 28px 32px; overflow-y: auto; }
+  .day-section { display: none; }
+  .day-section.active { display: block; }
+
+  .day-header { display: flex; align-items: flex-start; gap: 14px; margin-bottom: 24px; }
+  .day-badge {
+    font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 1px;
+    padding: 4px 10px; border-radius: 99px; flex-shrink: 0; margin-top: 2px;
+  }
+  .badge-java { background: rgba(245,158,11,0.15); color: var(--java); border: 1px solid rgba(245,158,11,0.3); }
+  .badge-spring { background: rgba(16,185,129,0.15); color: var(--spring); border: 1px solid rgba(16,185,129,0.3); }
+  .badge-project { background: rgba(139,92,246,0.15); color: var(--project); border: 1px solid rgba(139,92,246,0.3); }
+  .badge-mock { background: rgba(239,68,68,0.15); color: var(--mock); border: 1px solid rgba(239,68,68,0.3); }
+  .badge-revision { background: rgba(59,130,246,0.15); color: var(--revision); border: 1px solid rgba(59,130,246,0.3); }
+
+  .day-header h2 { font-size: 1.3rem; font-weight: 700; line-height: 1.3; }
+  .day-header p { color: var(--muted); font-size: 0.85rem; margin-top: 4px; }
+
+  /* ── Cards ── */
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 16px; overflow: hidden; }
+  .card-header {
+    padding: 12px 16px; font-size: 0.78rem; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 1px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 8px;
+  }
+  .card-header .icon { font-size: 1rem; }
+  .card-body { padding: 16px; }
+
+  /* ── Resources ── */
+  .resource-link {
+    display: flex; align-items: center; gap: 10px; padding: 10px 12px;
+    background: var(--surface2); border-radius: 8px; margin-bottom: 8px;
+    text-decoration: none; color: var(--text); border: 1px solid var(--border);
+    transition: border-color 0.15s;
+  }
+  .resource-link:hover { border-color: var(--project); }
+  .resource-link:last-child { margin-bottom: 0; }
+  .resource-tag { font-size: 0.68rem; padding: 2px 7px; border-radius: 99px; font-weight: 600; flex-shrink: 0; }
+  .tag-yt { background: rgba(239,68,68,0.2); color: #fc8181; }
+  .tag-read { background: rgba(59,130,246,0.2); color: #93c5fd; }
+  .resource-title { font-size: 0.87rem; }
+  .resource-meta { color: var(--muted); font-size: 0.75rem; margin-left: auto; flex-shrink: 0; }
+
+  /* ── Topics ── */
+  .topic-list { list-style: none; }
+  .topic-list li {
+    padding: 7px 0; font-size: 0.88rem; border-bottom: 1px solid var(--border);
+    display: flex; align-items: flex-start; gap: 8px; color: var(--text);
+  }
+  .topic-list li:last-child { border-bottom: none; }
+  .topic-list li::before { content: '→'; color: var(--muted); flex-shrink: 0; font-size: 0.8rem; margin-top: 2px; }
+
+  /* ── Challenge problems ── */
+  .challenge { background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; margin-bottom: 12px; overflow: hidden; }
+  .challenge:last-child { margin-bottom: 0; }
+  .challenge-header {
+    padding: 11px 14px; display: flex; align-items: center; gap: 10px;
+    cursor: pointer; user-select: none;
+  }
+  .challenge-header:hover { background: rgba(255,255,255,0.03); }
+  .challenge-check {
+    width: 18px; height: 18px; border-radius: 4px; border: 2px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; cursor: pointer; transition: all 0.15s; background: transparent;
+  }
+  .challenge-check.checked { background: var(--done); border-color: var(--done); }
+  .challenge-check.checked::after { content: '✓'; color: white; font-size: 11px; font-weight: 700; }
+  .challenge-title { font-size: 0.9rem; font-weight: 600; flex: 1; }
+  .challenge-title.checked { text-decoration: line-through; color: var(--muted); }
+  .expand-icon { color: var(--muted); font-size: 0.8rem; transition: transform 0.2s; }
+  .expand-icon.open { transform: rotate(90deg); }
+  .challenge-body {
+    padding: 0 14px 14px 42px;
+    display: none;
+  }
+  .challenge-body.open { display: block; }
+  .challenge-body pre {
+    background: #0a0c13; border: 1px solid var(--border); border-radius: 6px;
+    padding: 12px 14px; font-size: 0.8rem; line-height: 1.7;
+    color: #a5b4fc; overflow-x: auto; white-space: pre-wrap;
+    font-family: 'Cascadia Code', 'Fira Code', 'Consolas', monospace;
+  }
+
+  /* ── Verbal test ── */
+  .question-item {
+    padding: 10px 0; font-size: 0.87rem; border-bottom: 1px solid var(--border);
+    display: flex; gap: 10px; align-items: flex-start;
+  }
+  .question-item:last-child { border-bottom: none; }
+  .q-num { color: var(--mock); font-weight: 700; font-size: 0.78rem; flex-shrink: 0; margin-top: 2px; }
+
+  /* ── Pass/Fail ── */
+  .day-status {
+    display: flex; gap: 10px; margin-top: 20px;
+  }
+  .status-btn {
+    flex: 1; padding: 10px; border-radius: 8px; border: 1px solid var(--border);
+    font-size: 0.85rem; font-weight: 600; cursor: pointer; transition: all 0.15s;
+    background: var(--surface2); color: var(--muted);
+  }
+  .status-btn:hover { color: var(--text); }
+  .status-btn.pass { border-color: var(--done); color: var(--done); background: rgba(16,185,129,0.08); }
+  .status-btn.fail { border-color: var(--mock); color: var(--mock); background: rgba(239,68,68,0.08); }
+
+  /* ── Notes ── */
+  .notes-area {
+    width: 100%; background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 8px; padding: 10px 12px; color: var(--text); font-size: 0.85rem;
+    resize: vertical; min-height: 80px; font-family: inherit; margin-top: 8px;
+  }
+  .notes-area:focus { outline: none; border-color: var(--project); }
+
+  /* ── Commits ── */
+  .commit-input-row { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+  .commit-input { flex: 1; min-width: 180px; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; color: var(--text); font-size: 0.85rem; font-family: inherit; }
+  .commit-url-input { width: 230px; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; color: var(--text); font-size: 0.85rem; font-family: inherit; }
+  .commit-input:focus, .commit-url-input:focus { outline: none; border-color: var(--project); }
+  .commit-add-btn { padding: 8px 16px; background: var(--project); color: white; border: none; border-radius: 8px; font-size: 0.85rem; font-weight: 600; cursor: pointer; white-space: nowrap; transition: opacity 0.15s; }
+  .commit-add-btn:hover { opacity: 0.8; }
+  .commit-empty { color: var(--muted); font-size: 0.83rem; padding: 8px 0; }
+  .commit-item { display: flex; align-items: flex-start; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--border); }
+  .commit-item:last-child { border-bottom: none; }
+  .commit-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--project); flex-shrink: 0; margin-top: 5px; }
+  .commit-content { flex: 1; min-width: 0; }
+  .commit-msg { font-size: 0.87rem; color: var(--text); word-break: break-word; }
+  .commit-msg-link { font-size: 0.87rem; color: #a5b4fc; text-decoration: none; word-break: break-word; }
+  .commit-msg-link:hover { text-decoration: underline; }
+  .commit-time { display: block; font-size: 0.72rem; color: var(--muted); margin-top: 2px; }
+  .commit-remove { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 0.8rem; padding: 2px 6px; border-radius: 4px; flex-shrink: 0; }
+  .commit-remove:hover { color: var(--mock); background: rgba(239,68,68,0.1); }
+  .commit-nav-pill { font-size: 0.68rem; padding: 1px 6px; border-radius: 99px; font-weight: 700; margin-left: 4px; }
+
+  /* ── Scrollbar ── */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 99px; }
+
+  /* ── Responsive ── */
+  @media (max-width: 700px) {
+    .main { grid-template-columns: 1fr; }
+    .sidebar { height: auto; position: static; border-right: none; border-bottom: 1px solid var(--border); display: flex; flex-wrap: wrap; gap: 6px; padding: 12px; }
+    .sidebar-title { display: none; }
+    .day-nav-item { border-left: none; border-radius: 8px; border-bottom: 2px solid transparent; font-size: 0.8rem; padding: 6px 10px; }
+    .day-nav-item.active { border-bottom-color: var(--java); }
+    .check-count { display: none; }
+    .content { padding: 20px 16px; }
+    .header { padding: 20px 16px; }
+    .progress-bar-wrap { padding: 14px 16px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-left">
+    <h1>Abhinav — 10-Day Java Drill</h1>
+    <p>Interview ready by July 6, 2026 &nbsp;·&nbsp; Java 8+ &nbsp;·&nbsp; Spring Boot &nbsp;·&nbsp; Project Demo</p>
+  </div>
+  <div class="countdown">
+    <div class="num" id="daysLeft">—</div>
+    <div class="label">days to interview</div>
+  </div>
+</div>
+
+<div class="progress-bar-wrap">
+  <div class="top">
+    <span>Overall Progress</span>
+    <strong id="progressLabel">0 / 0 tasks done</strong>
+  </div>
+  <div class="bar-track"><div class="bar-fill" id="barFill" style="width:0%"></div></div>
+</div>
+
+<div class="main">
+
+  <!-- ── SIDEBAR ── -->
+  <nav class="sidebar">
+    <div class="sidebar-title">Days</div>
+
+    <div class="day-nav-item active" data-day="1" onclick="showDay(1)">
+      <span class="dot dot-java"></span> Day 1 — Java Core
+      <span class="check-count" id="nav-count-1"></span>
+    </div>
+    <div class="day-nav-item" data-day="2" onclick="showDay(2)">
+      <span class="dot dot-java"></span> Day 2 — Java 8+
+      <span class="check-count" id="nav-count-2"></span>
+    </div>
+    <div class="day-nav-item" data-day="3" onclick="showDay(3)">
+      <span class="dot dot-project"></span> Day 3 — Project Start
+      <span class="check-count" id="nav-count-3"></span>
+    </div>
+    <div class="day-nav-item" data-day="4" onclick="showDay(4)">
+      <span class="dot dot-project"></span> Day 4 — Project Harden
+      <span class="check-count" id="nav-count-4"></span>
+    </div>
+    <div class="day-nav-item" data-day="5" onclick="showDay(5)">
+      <span class="dot dot-mock"></span> Day 5 — Mock Interview
+      <span class="check-count" id="nav-count-5"></span>
+    </div>
+    <div class="day-nav-item" data-day="6" onclick="showDay(6)">
+      <span class="dot dot-revision"></span> Days 6–10 — Revision
+      <span class="check-count" id="nav-count-6"></span>
+    </div>
+    <div style="border-top:1px solid var(--border); margin: 10px 0;"></div>
+    <div class="day-nav-item" data-day="faq" onclick="showDay('faq')">
+      <span class="dot" style="background:#e879f9"></span> FAQ Bank
+    </div>
+  </nav>
+
+  <!-- ── CONTENT ── -->
+  <div class="content">
+
+    <!-- ════ DAY 1 ════ -->
+    <div class="day-section active" id="day-1">
+      <div class="day-header">
+        <span class="day-badge badge-java">Day 1 · Jun 26</span>
+        <div>
+          <h2>Java Core Fundamentals</h2>
+          <p>OOP, Collections, Exceptions — the basics he fumbled. No shortcuts.</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><span class="icon">▶</span> Watch These First</div>
+        <div class="card-body">
+          <a class="resource-link" href="https://www.youtube.com/watch?v=gpIUfj3KaOc" target="_blank">
+            <span class="resource-tag tag-yt">YouTube</span>
+            <span class="resource-title">Java Brains — Java 8 Lambda Basics #1 (OOP + context)</span>
+            <span class="resource-meta">Java Brains</span>
+          </a>
+          <a class="resource-link" href="https://www.youtube.com/playlist?list=PL9gnSGHSqcnr_DxHsP7AW9ftq0AtAyYqJ" target="_blank">
+            <span class="resource-tag tag-yt">YouTube</span>
+            <span class="resource-title">Telusko — Java Full Course (OOP + Collections + Exceptions sections only)</span>
+            <span class="resource-meta">Telusko</span>
+          </a>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><span class="icon">📋</span> Topics to Cover</div>
+        <div class="card-body">
+          <ul class="topic-list">
+            <li>Classes, Objects, Constructors, Inheritance, Polymorphism</li>
+            <li>Interface vs Abstract Class — when to use each and why</li>
+            <li>Access modifiers: public, private, protected, default</li>
+            <li>static, final keywords</li>
+            <li>ArrayList vs LinkedList vs HashMap vs HashSet — use cases</li>
+            <li>equals() and hashCode() contract</li>
+            <li>Checked vs Unchecked exceptions, custom exceptions, try-catch-finally</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><span class="icon">⚡</span> Challenge Problems</div>
+        <div class="card-body">
+
+          <div class="challenge">
+            <div class="challenge-header" onclick="toggleChallenge(this)">
+              <div class="challenge-check" id="chk-1-1" onclick="toggleCheck(event,'1-1')"></div>
+              <span class="challenge-title" id="ctitle-1-1">Problem 1 — OOP Shape System</span>
+              <span class="expand-icon">▶</span>
+            </div>
+            <div class="challenge-body">
+              <pre>Build a Shape system:
+- Abstract class Shape with abstract method area()
+- Interface Printable with method printDetails()
+- Classes: Circle, Rectangle, Triangle
+  → all extend Shape
+  → all implement Printable
+- Main: create a List&lt;Shape&gt;, iterate, print each area
+
+Must answer out loud:
+  "Why is area() abstract and not in the interface?"
+  "Can a class extend two abstract classes?"</pre>
+            </div>
+          </div>
+
+          <div class="challenge">
+            <div class="challenge-header" onclick="toggleChallenge(this)">
+              <div class="challenge-check" id="chk-1-2" onclick="toggleCheck(event,'1-2')"></div>
+              <span class="challenge-title" id="ctitle-1-2">Problem 2 — Collections: Employee Filter</span>
+              <span class="expand-icon">▶</span>
+            </div>
+            <div class="challenge-body">
+              <pre>Given: List&lt;Employee&gt; where Employee has (name, department, salary)
+
+Tasks — NO streams (that's Day 2):
+1. Find all employees in "Engineering" department
+2. Sort them by salary descending using Collections.sort + Comparator
+3. Print the top 3
+
+Bonus: implement equals() and hashCode() on Employee</pre>
+            </div>
+          </div>
+
+          <div class="challenge">
+            <div class="challenge-header" onclick="toggleChallenge(this)">
+              <div class="challenge-check" id="chk-1-3" onclick="toggleCheck(event,'1-3')"></div>
+              <span class="challenge-title" id="ctitle-1-3">Problem 3 — Custom Exception: BankAccount</span>
+              <span class="expand-icon">▶</span>
+            </div>
+            <div class="challenge-body">
+              <pre>Build BankAccount class:
+- deposit(double amount)
+    → throws IllegalArgumentException if amount &lt;= 0
+- withdraw(double amount)
+    → throws custom InsufficientFundsException if balance too low
+
+Requirements:
+- InsufficientFundsException must be a CHECKED exception
+- In main: handle both exceptions separately with try-catch
+- Print balance after each successful operation
+
+Must answer: "What makes InsufficientFundsException checked?"</pre>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><span class="icon">🎙</span> End-of-Day Verbal Test (you ask, he answers cold)</div>
+        <div class="card-body">
+          <div class="question-item"><span class="q-num">Q1</span> What is the difference between an interface and an abstract class in Java?</div>
+          <div class="question-item"><span class="q-num">Q2</span> If HashMap and ArrayList both store objects, when do you use which?</div>
+          <div class="question-item"><span class="q-num">Q3</span> What is the difference between a checked and unchecked exception? Give an example of each from the JDK.</div>
+          <div class="question-item"><span class="q-num">Q4</span> What does the final keyword do on a variable? On a class? On a method?</div>
+          <div class="question-item"><span class="q-num">Q5</span> Can an abstract class have a constructor? Can you instantiate it directly?</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><span class="icon">📝</span> Notes</div>
+        <div class="card-body">
+          <textarea class="notes-area" id="notes-1" placeholder="Notes on his performance, what he got wrong, what to revisit..."></textarea>
+        </div>
+      </div>
+
+      <div class="day-status">
+        <button class="status-btn" id="status-1-pass" onclick="setStatus(1,'pass')">✓ Day Passed</button>
+        <button class="status-btn" id="status-1-fail" onclick="setStatus(1,'fail')">✗ Needs Revision</button>
+      </div>
+    </div>
+
+    <!-- ════ DAY 2 ════ -->
+    <div class="day-section" id="day-2">
+      <div class="day-header">
+        <span class="day-badge badge-java">Day 2 · Jun 27</span>
+        <div>
+          <h2>Java 8+ — Lambdas, Streams, Optional</h2>
+          <p>The features every interviewer asks about. Must be able to write and explain all of these.</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><span class="icon">▶</span> Watch These First</div>
+        <div class="card-body">
+          <a class="resource-link" href="https://www.youtube.com/watch?v=gpIUfj3KaOc" target="_blank">
+            <span class="resource-tag tag-yt">YouTube</span>
+            <span class="resource-title">Java Brains — Lambda Basics Series (videos 1–10)</span>
+            <span class="resource-meta">Java Brains</span>
+          </a>
+          <a class="resource-link" href="https://www.youtube.com/watch?v=0bHCxjkku0s" target="_blank">
+            <span class="resource-tag tag-yt">YouTube</span>
+            <span class="resource-title">Java Brains — Introduction to Streams (Lambda Basics #23)</span>
+            <span class="resource-meta">Java Brains</span>
+          </a>
+          <a class="resource-link" href="https://www.baeldung.com/java-8-streams" target="_blank">
+            <span class="resource-tag tag-read">Read</span>
+            <span class="resource-title">Baeldung — Java 8 Streams Guide (use as reference while coding)</span>
+            <span class="resource-meta">Baeldung</span>
+          </a>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><span class="icon">📋</span> Topics to Cover</div>
+        <div class="card-body">
+          <ul class="topic-list">
+            <li>Lambda syntax: (x) → x * 2, () → "hello", (a, b) → a + b</li>
+            <li>Functional interfaces: Predicate&lt;T&gt;, Function&lt;T,R&gt;, Consumer&lt;T&gt;, Supplier&lt;T&gt;</li>
+            <li>Stream pipeline: filter, map, collect, reduce, sorted, distinct, count, limit</li>
+            <li>Collectors: toList(), toSet(), groupingBy(), joining(), averagingInt()</li>
+            <li>Optional: of(), empty(), ofNullable(), isPresent(), orElse(), orElseThrow(), map()</li>
+            <li>Method references: ClassName::method, instance::method, ClassName::new</li>
+            <li>Difference between map() and flatMap()</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><span class="icon">⚡</span> Challenge Problems</div>
+        <div class="card-body">
+
+          <div class="challenge">
+            <div class="challenge-header" onclick="toggleChallenge(this)">
+              <div class="challenge-check" id="chk-2-1" onclick="toggleCheck(event,'2-1')"></div>
+              <span class="challenge-title" id="ctitle-2-1">Problem 1 — Lambda + Method References</span>
+              <span class="expand-icon">▶</span>
+            </div>
+            <div class="challenge-body">
+              <pre>Given: List&lt;String&gt; names = ["Alice","bob","Charlie","dave","Eve"]
+
+Steps (do EACH separately first, then chain into ONE pipeline):
+1. Filter names with length &gt; 3
+2. Convert all to uppercase
+3. Sort alphabetically
+4. Print each using method reference (System.out::println)
+
+Bonus: rewrite step 4 using Consumer&lt;String&gt; variable with a lambda</pre>
+            </div>
+          </div>
+
+          <div class="challenge">
+            <div class="challenge-header" onclick="toggleChallenge(this)">
+              <div class="challenge-check" id="chk-2-2" onclick="toggleCheck(event,'2-2')"></div>
+              <span class="challenge-title" id="ctitle-2-2">Problem 2 — Streams on Objects</span>
+              <span class="expand-icon">▶</span>
+            </div>
+            <div class="challenge-body">
+              <pre>Given Employee(name, department, salary) list:
+  Alice   / Eng / 90000
+  Bob     / HR  / 55000
+  Charlie / Eng / 75000
+  Dave    / HR  / 60000
+  Eve     / Eng / 95000
+
+Tasks using streams only:
+1. Average salary of Engineering employees
+2. Highest-paid employee's name
+3. Group employees by department → Map&lt;String, List&lt;Employee&gt;&gt;
+4. Count of employees per department → Map&lt;String, Long&gt;</pre>
+            </div>
+          </div>
+
+          <div class="challenge">
+            <div class="challenge-header" onclick="toggleChallenge(this)">
+              <div class="challenge-check" id="chk-2-3" onclick="toggleCheck(event,'2-3')"></div>
+              <span class="challenge-title" id="ctitle-2-3">Problem 3 — Optional Chain</span>
+              <span class="expand-icon">▶</span>
+            </div>
+            <div class="challenge-body">
+              <pre>Write a UserService class with List&lt;User&gt; (User: id, name, email):
+
+Methods to implement:
+1. Optional&lt;User&gt; findById(int id)
+2. String getEmailOrDefault(int id, String defaultEmail)
+   → use Optional chain, NO if/else allowed
+3. User getOrThrow(int id)
+   → throws RuntimeException("User not found: " + id) if absent
+4. List&lt;String&gt; getAllEmails()
+   → return all emails as a list using streams</pre>
+            </div>
+          </div>
+
+          <div class="challenge">
+            <div class="challenge-header" onclick="toggleChallenge(this)">
+              <div class="challenge-check" id="chk-2-4" onclick="toggleCheck(event,'2-4')"></div>
+              <span class="challenge-title" id="ctitle-2-4">Problem 4 — Transactions (Combining everything)</span>
+              <span class="expand-icon">▶</span>
+            </div>
+            <div class="challenge-body">
+              <pre>Given Transaction(id, type ["CREDIT"/"DEBIT"], amount):
+  T1 / CREDIT / 500
+  T2 / DEBIT  / 1200
+  T3 / CREDIT / 3000
+  T4 / DEBIT  / 800
+  T5 / CREDIT / 150
+
+Tasks:
+1. Total CREDIT amount
+2. Largest DEBIT transaction (return Optional&lt;Transaction&gt;)
+3. IDs of transactions where amount &gt; 1000, sorted by amount DESC
+4. findById(String id) → Optional&lt;Transaction&gt;</pre>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><span class="icon">🎙</span> End-of-Day Verbal Test</div>
+        <div class="card-body">
+          <div class="question-item"><span class="q-num">Q1</span> What is a functional interface? Name 4 built-in ones from the JDK.</div>
+          <div class="question-item"><span class="q-num">Q2</span> What is the difference between map() and flatMap() in streams?</div>
+          <div class="question-item"><span class="q-num">Q3</span> Why do we use Optional? What problem does it solve over returning null?</div>
+          <div class="question-item"><span class="q-num">Q4</span> What does collect(Collectors.toList()) actually do at the end of a stream?</div>
+          <div class="question-item"><span class="q-num">Q5</span> Rewrite this without a for-loop using a stream: for(String s : list) { if(s.length() &gt; 3) result.add(s.toUpperCase()); }</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><span class="icon">📝</span> Notes</div>
+        <div class="card-body">
+          <textarea class="notes-area" id="notes-2" placeholder="Notes on his performance today..."></textarea>
+        </div>
+      </div>
+
+      <div class="day-status">
+        <button class="status-btn" id="status-2-pass" onclick="setStatus(2,'pass')">✓ Day Passed</button>
+        <button class="status-btn" id="status-2-fail" onclick="setStatus(2,'fail')">✗ Needs Revision</button>
+      </div>
+    </div>
+
+    <!-- ════ DAY 3 ════ -->
+    <div class="day-section" id="day-3">
+      <div class="day-header">
+        <span class="day-badge badge-project">Day 3 · Jun 28</span>
+        <div>
+          <h2>Spring Boot — Project: Library API (Build)</h2>
+          <p>Watch the crash course in the morning, then build the skeleton. App must run by end of day.</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><span class="icon">▶</span> Watch These First</div>
+        <div class="card-body">
+          <a class="resource-link" href="https://www.youtube.com/watch?v=Cw0J6jYJtzw" target="_blank">
+            <span class="resource-tag tag-yt">YouTube</span>
+            <span class="resource-title">Amigoscode — Spring Boot Full Course 2025 (watch in the morning)</span>
+            <span class="resource-meta">Amigoscode</span>
+          </a>
+          <a class="resource-link" href="https://www.youtube.com/watch?v=fm4RtXFiP7Y" target="_blank">
+            <span class="resource-tag tag-yt">YouTube</span>
+            <span class="resource-title">Spring Boot 3 Full Course 2024 — JPA, REST API (reference for JPA parts)</span>
+            <span class="resource-meta">Daily Code Buffer</span>
+          </a>
+          <a class="resource-link" href="https://www.bezkoder.com/spring-boot-jpa-crud-rest-api/" target="_blank">
+            <span class="resource-tag tag-read">Read</span>
+            <span class="resource-title">BezKoder — Spring Boot JPA CRUD REST API (step-by-step reference)</span>
+            <span class="resource-meta">BezKoder</span>
+          </a>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><span class="icon">📋</span> Topics to Cover</div>
+        <div class="card-body">
+          <ul class="topic-list">
+            <li>@Component, @Service, @Repository, @Controller, @RestController — differences</li>
+            <li>@Autowired — constructor injection vs field injection, why constructor is preferred</li>
+            <li>@Entity, @Id, @GeneratedValue, @Column</li>
+            <li>JpaRepository — what you get for free (findAll, findById, save, deleteById)</li>
+            <li>@GetMapping, @PostMapping, @PutMapping, @DeleteMapping, @PathVariable, @RequestBody</li>
+            <li>ResponseEntity with correct HTTP status codes: 200, 201, 400, 404, 500</li>
+            <li>application.properties — H2 datasource + H2 console setup</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><span class="icon">⚡</span> Build Tasks</div>
+        <div class="card-body">
+
+          <div class="challenge">
+            <div class="challenge-header" onclick="toggleChallenge(this)">
+              <div class="challenge-check" id="chk-3-1" onclick="toggleCheck(event,'3-1')"></div>
+              <span class="challenge-title" id="ctitle-3-1">Task 1 — Project Setup</span>
+              <span class="expand-icon">▶</span>
+            </div>
+            <div class="challenge-body">
+              <pre>Stack: Spring Boot 3, Spring Data JPA, H2, Maven
+Go to start.spring.io and add:
+  - Spring Web
+  - Spring Data JPA
+  - H2 Database
+  - Validation
+
+application.properties:
+  spring.datasource.url=jdbc:h2:mem:librarydb
+  spring.h2.console.enabled=true
+  spring.jpa.show-sql=true
+  spring.jpa.hibernate.ddl-auto=create-drop</pre>
+            </div>
+          </div>
+
+          <div class="challenge">
+            <div class="challenge-header" onclick="toggleChallenge(this)">
+              <div class="challenge-check" id="chk-3-2" onclick="toggleCheck(event,'3-2')"></div>
+              <span class="challenge-title" id="ctitle-3-2">Task 2 — Entity: Book</span>
+              <span class="expand-icon">▶</span>
+            </div>
+            <div class="challenge-body">
+              <pre>@Entity Book:
+  Long id         (@Id, @GeneratedValue)
+  String title    (@NotBlank)
+  String author   (@NotBlank)
+  String isbn     (@NotBlank)
+  boolean available = true
+
+Understand: what does @Entity tell Spring? What is @GeneratedValue doing?</pre>
+            </div>
+          </div>
+
+          <div class="challenge">
+            <div class="challenge-header" onclick="toggleChallenge(this)">
+              <div class="challenge-check" id="chk-3-3" onclick="toggleCheck(event,'3-3')"></div>
+              <span class="challenge-title" id="ctitle-3-3">Task 3 — Repository + Service + Controller layers</span>
+              <span class="expand-icon">▶</span>
+            </div>
+            <div class="challenge-body">
+              <pre>Layer structure (non-negotiable):
+  BookController → BookService (interface) → BookServiceImpl → BookRepository
+
+BookRepository extends JpaRepository&lt;Book, Long&gt;
+
+BookService interface: define all methods first
+BookServiceImpl: @Service, @Autowired repository via constructor
+
+Endpoints:
+  GET    /api/books        → list all
+  GET    /api/books/{id}   → get by id (404 if not found)
+  POST   /api/books        → create (201)
+  PUT    /api/books/{id}   → update (200)
+  DELETE /api/books/{id}   → delete (204)</pre>
+            </div>
+          </div>
+
+          <div class="challenge">
+            <div class="challenge-header" onclick="toggleChallenge(this)">
+              <div class="challenge-check" id="chk-3-4" onclick="toggleCheck(event,'3-4')"></div>
+              <span class="challenge-title" id="ctitle-3-4">Task 4 — Run and test every endpoint</span>
+              <span class="expand-icon">▶</span>
+            </div>
+            <div class="challenge-body">
+              <pre>mvn spring-boot:run
+
+Test with curl or Postman:
+  curl -X POST http://localhost:8080/api/books \
+    -H "Content-Type: application/json" \
+    -d '{"title":"Clean Code","author":"Robert Martin","isbn":"9780132350884"}'
+
+  curl http://localhost:8080/api/books
+  curl http://localhost:8080/api/books/1
+  curl -X DELETE http://localhost:8080/api/books/1
+
+App must start and all 5 endpoints must work before calling Day 3 done.
+Also check H2 console at http://localhost:8080/h2-console</pre>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><span class="icon">📝</span> Notes</div>
+        <div class="card-body">
+          <textarea class="notes-area" id="notes-3" placeholder="Notes on what he built, what he got stuck on..."></textarea>
+        </div>
+      </div>
+
+      <div class="day-status">
+        <button class="status-btn" id="status-3-pass" onclick="setStatus(3,'pass')">✓ App Running</button>
+        <button class="status-btn" id="status-3-fail" onclick="setStatus(3,'fail')">✗ Stuck / Incomplete</button>
+      </div>
+    </div>
+
+    <!-- ════ DAY 4 ════ -->
+    <div class="day-section" id="day-4">
+      <div class="day-header">
+        <span class="day-badge badge-project">Day 4 · Jun 29</span>
+        <div>
+          <h2>Spring Boot — Project: Library API (Harden)</h2>
+          <p>Add validation, error handling, extra endpoints. Project must be demo-ready by end of day.</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><span class="icon">⚡</span> Build Tasks</div>
+        <div class="card-body">
+
+          <div class="challenge">
+            <div class="challenge-header" onclick="toggleChallenge(this)">
+              <div class="challenge-check" id="chk-4-1" onclick="toggleCheck(event,'4-1')"></div>
+              <span class="challenge-title" id="ctitle-4-1">Task 1 — Input Validation</span>
+              <span class="expand-icon">▶</span>
+            </div>
+            <div class="challenge-body">
+              <pre>Add @Valid to the @RequestBody parameter in POST and PUT endpoints.
+
+On Book entity:
+  @NotBlank(message = "Title is required")
+  @NotBlank(message = "Author is required")
+  @NotBlank(message = "ISBN is required")
+
+Test: POST with empty title → should return 400 with error message, NOT 500.</pre>
+            </div>
+          </div>
+
+          <div class="challenge">
+            <div class="challenge-header" onclick="toggleChallenge(this)">
+              <div class="challenge-check" id="chk-4-2" onclick="toggleCheck(event,'4-2')"></div>
+              <span class="challenge-title" id="ctitle-4-2">Task 2 — Global Exception Handler</span>
+              <span class="expand-icon">▶</span>
+            </div>
+            <div class="challenge-body">
+              <pre>Create ResourceNotFoundException extends RuntimeException.
+Throw it in BookServiceImpl when book not found by ID.
+
+Create GlobalExceptionHandler:
+  @ControllerAdvice
+  @ExceptionHandler(ResourceNotFoundException.class)
+    → return 404 with message body
+  @ExceptionHandler(MethodArgumentNotValidException.class)
+    → return 400 with list of field error messages
+
+Test: GET /api/books/999 → must return 404 JSON, not ugly Spring error page.</pre>
+            </div>
+          </div>
+
+          <div class="challenge">
+            <div class="challenge-header" onclick="toggleChallenge(this)">
+              <div class="challenge-check" id="chk-4-3" onclick="toggleCheck(event,'4-3')"></div>
+              <span class="challenge-title" id="ctitle-4-3">Task 3 — Extra Endpoints</span>
+              <span class="expand-icon">▶</span>
+            </div>
+            <div class="challenge-body">
+              <pre>Add to BookRepository:
+  List&lt;Book&gt; findByAvailableTrue();
+  List&lt;Book&gt; findByAuthorContainingIgnoreCase(String author);
+
+Add to Controller:
+  GET  /api/books/available        → list only available books
+  GET  /api/books/search?author=X  → search by author
+  PATCH /api/books/{id}/borrow     → sets available=false
+  PATCH /api/books/{id}/return     → sets available=true
+
+He must explain: "How does findByAvailableTrue() work without writing SQL?"</pre>
+            </div>
+          </div>
+
+          <div class="challenge">
+            <div class="challenge-header" onclick="toggleChallenge(this)">
+              <div class="challenge-check" id="chk-4-4" onclick="toggleCheck(event,'4-4')"></div>
+              <span class="challenge-title" id="ctitle-4-4">Task 4 — Demo Readiness Check</span>
+              <span class="expand-icon">▶</span>
+            </div>
+            <div class="challenge-body">
+              <pre>Final checklist before calling the project done:
+□ App starts clean with mvn spring-boot:run
+□ All endpoints tested and return correct HTTP codes
+□ Bad input returns 400 (not 500)
+□ Missing resource returns 404 (not 500)
+□ H2 console shows the BOOK table with data
+□ Code is clean — no commented-out code, no dead methods
+□ He can walk through every file and explain what each annotation does
+□ Push to GitHub with a basic README listing the endpoints</pre>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><span class="icon">🎙</span> End-of-Day Demo (you watch, he drives)</div>
+        <div class="card-body">
+          <div class="question-item"><span class="q-num">1</span> Start the app from terminal. Explain what happens during startup.</div>
+          <div class="question-item"><span class="q-num">2</span> Hit every endpoint live. Explain the request-to-response flow for each.</div>
+          <div class="question-item"><span class="q-num">3</span> Show you the H2 console. Explain the table structure.</div>
+          <div class="question-item"><span class="q-num">4</span> "What is @Autowired doing in your ServiceImpl?"</div>
+          <div class="question-item"><span class="q-num">5</span> "Why do we have a Service layer? Why not just call the repository from the controller?"</div>
+          <div class="question-item"><span class="q-num">6</span> "If I wanted to switch from H2 to PostgreSQL, what would you change?"</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><span class="icon">📝</span> Notes</div>
+        <div class="card-body">
+          <textarea class="notes-area" id="notes-4" placeholder="Project demo notes, gaps to flag for mock interview..."></textarea>
+        </div>
+      </div>
+
+      <div class="day-status">
+        <button class="status-btn" id="status-4-pass" onclick="setStatus(4,'pass')">✓ Project Demo Ready</button>
+        <button class="status-btn" id="status-4-fail" onclick="setStatus(4,'fail')">✗ Needs More Work</button>
+      </div>
+    </div>
+
+    <!-- ════ DAY 5 ════ -->
+    <div class="day-section" id="day-5">
+      <div class="day-header">
+        <span class="day-badge badge-mock">Day 5 · Jun 30</span>
+        <div>
+          <h2>Mock Interview — You + Friend</h2>
+          <p>45 minutes. No notes. No looking at code first. Treat it like the real thing.</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><span class="icon">☕</span> Java Questions</div>
+        <div class="card-body">
+          <div class="question-item"><span class="q-num">Q1</span> What is polymorphism? Show me a code example — write it out.</div>
+          <div class="question-item"><span class="q-num">Q2</span> Difference between == and .equals() in Java? When does == lie to you?</div>
+          <div class="question-item"><span class="q-num">Q3</span> What happens if you put a mutable object as a HashMap key and then mutate it?</div>
+          <div class="question-item"><span class="q-num">Q4</span> What is the difference between Comparable and Comparator? When would you use each?</div>
+          <div class="question-item"><span class="q-num">Q5</span> Write a stream that takes a List&lt;Integer&gt; and returns the sum of squares of even numbers only.</div>
+          <div class="question-item"><span class="q-num">Q6</span> What is a NullPointerException? Rewrite this safely using Optional: String city = user.getAddress().getCity();</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><span class="icon">🌱</span> Spring Questions</div>
+        <div class="card-body">
+          <div class="question-item"><span class="q-num">Q1</span> What is Dependency Injection? Explain it without using the words "inject" or "framework".</div>
+          <div class="question-item"><span class="q-num">Q2</span> Difference between @Component, @Service, @Repository — are they interchangeable?</div>
+          <div class="question-item"><span class="q-num">Q3</span> What does @RestController do differently than @Controller?</div>
+          <div class="question-item"><span class="q-num">Q4</span> What is Spring Data JPA? What does JpaRepository give you out of the box?</div>
+          <div class="question-item"><span class="q-num">Q5</span> What is @Transactional and when would you use it?</div>
+          <div class="question-item"><span class="q-num">Q6</span> If GET /api/books/999 is called and the book doesn't exist, what should your API return and why?</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><span class="icon">💻</span> Project Walkthrough (he drives, you probe)</div>
+        <div class="card-body">
+          <div class="question-item"><span class="q-num">1</span> Walk me through your project — start from the database, go up to the HTTP response.</div>
+          <div class="question-item"><span class="q-num">2</span> Where exactly does validation happen? Show me the code and explain the flow.</div>
+          <div class="question-item"><span class="q-num">3</span> If I wanted to add search by title, how would you implement it?</div>
+          <div class="question-item"><span class="q-num">4</span> What happens if two requests try to borrow the same book simultaneously?</div>
+          <div class="question-item"><span class="q-num">5</span> How would you add a Member entity where each Member can borrow many Books?</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><span class="icon">📊</span> Mock Interview Scorecard</div>
+        <div class="card-body">
+          <ul class="topic-list">
+            <li>Java basics (Q1–Q4): __ / 4 correct</li>
+            <li>Java 8+ streams/Optional (Q5–Q6): __ / 2 correct</li>
+            <li>Spring core concepts (Q1–Q4): __ / 4 correct</li>
+            <li>Spring JPA + architecture (Q5–Q6): __ / 2 correct</li>
+            <li>Project walkthrough (1–5): __ / 5 confident answers</li>
+          </ul>
+          <div style="margin-top:12px; padding:10px 12px; background:rgba(239,68,68,0.08); border:1px solid rgba(239,68,68,0.2); border-radius:8px; font-size:0.84rem; color:#fc8181;">
+            <strong>Pass threshold:</strong> 12+ out of 17. Anything below → Days 6–7 are pure revision before any advanced content.
+          </div>
+          <textarea class="notes-area" id="notes-5" style="margin-top:10px" placeholder="Scores, specific answers he fumbled, weak areas to target in revision..."></textarea>
+        </div>
+      </div>
+
+      <div class="day-status">
+        <button class="status-btn" id="status-5-pass" onclick="setStatus(5,'pass')">✓ Passed (12+ / 17)</button>
+        <button class="status-btn" id="status-5-fail" onclick="setStatus(5,'fail')">✗ Failed — Revision Mode</button>
+      </div>
+    </div>
+
+    <!-- ════ DAYS 6–10 ════ -->
+    <div class="day-section" id="day-6">
+      <div class="day-header">
+        <span class="day-badge badge-revision">Days 6–10 · Jul 1–5</span>
+        <div>
+          <h2>Revision + Advanced Topics</h2>
+          <p>Fix gaps from the mock interview first. Only move to advanced if basics are solid.</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><span class="icon">🔄</span> Revision Pool — Fix These First</div>
+        <div class="card-body">
+          <ul class="topic-list">
+            <li>Any Java question he fumbled → recode the concept from scratch, explain it back to you</li>
+            <li>Any Spring question he fumbled → add a feature to the project that demonstrates it</li>
+            <li>Weak on streams → do 10 LeetCode easy problems using only stream solutions</li>
+            <li>Weak on OOP → build a second small OOP design (e.g., parking lot, vending machine)</li>
+            <li>Weak on Spring layers → draw the full request-response flow on paper, then code it</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><span class="icon">🚀</span> Advanced Topics (only if mock interview passed)</div>
+        <div class="card-body">
+
+          <div class="challenge">
+            <div class="challenge-header" onclick="toggleChallenge(this)">
+              <div class="challenge-check" id="chk-6-1" onclick="toggleCheck(event,'6-1')"></div>
+              <span class="challenge-title" id="ctitle-6-1">JPA Relationships — @OneToMany / @ManyToOne</span>
+              <span class="expand-icon">▶</span>
+            </div>
+            <div class="challenge-body">
+              <pre>Add Member entity to the Library project:
+  Member (id, name, email) can borrow many Books
+  Book has a @ManyToOne relationship back to Member (borrowedBy)
+
+Implement:
+  POST /api/members/{memberId}/borrow/{bookId}
+  GET  /api/members/{memberId}/books   → books borrowed by member
+
+Must understand: what is FetchType.LAZY vs EAGER? Why does EAGER cause N+1?</pre>
+            </div>
+          </div>
+
+          <div class="challenge">
+            <div class="challenge-header" onclick="toggleChallenge(this)">
+              <div class="challenge-check" id="chk-6-2" onclick="toggleCheck(event,'6-2')"></div>
+              <span class="challenge-title" id="ctitle-6-2">@Transactional Deep Dive</span>
+              <span class="expand-icon">▶</span>
+            </div>
+            <div class="challenge-body">
+              <pre>Add a borrow operation that must be atomic:
+  1. Set book.available = false
+  2. Create a BorrowRecord (bookId, memberId, borrowDate)
+
+Both must succeed or both must fail.
+Put @Transactional on the service method.
+
+Must answer: "What happens if step 2 throws an exception — does step 1 rollback?"
+Must know: self-invocation problem (calling @Transactional from within same class doesn't work — why?)</pre>
+            </div>
+          </div>
+
+          <div class="challenge">
+            <div class="challenge-header" onclick="toggleChallenge(this)">
+              <div class="challenge-check" id="chk-6-3" onclick="toggleCheck(event,'6-3')"></div>
+              <span class="challenge-title" id="ctitle-6-3">Unit Tests — JUnit 5 + Mockito</span>
+              <span class="expand-icon">▶</span>
+            </div>
+            <div class="challenge-body">
+              <pre>Write 3 tests for BookServiceImpl:
+  @Test: getAllBooks() returns correct list
+    → mock repository.findAll()
+  @Test: getById(999L) throws ResourceNotFoundException
+    → mock repository.findById(999L) to return Optional.empty()
+  @Test: createBook() saves and returns the book
+    → mock repository.save(), verify it was called once
+
+Use @ExtendWith(MockitoExtension.class) and @Mock / @InjectMocks
+Must explain: "What is Mockito doing? Why don't we use a real database in unit tests?"</pre>
+            </div>
+          </div>
+
+          <div class="challenge">
+            <div class="challenge-header" onclick="toggleChallenge(this)">
+              <div class="challenge-check" id="chk-6-4" onclick="toggleCheck(event,'6-4')"></div>
+              <span class="challenge-title" id="ctitle-6-4">Java Generics — Bounded Wildcards</span>
+              <span class="expand-icon">▶</span>
+            </div>
+            <div class="challenge-body">
+              <pre>Write a generic utility class NumberUtils:
+  static &lt;T extends Number&gt; double sum(List&lt;T&gt; list)
+    → works with List&lt;Integer&gt;, List&lt;Double&gt;, List&lt;Long&gt;
+
+  static &lt;T extends Comparable&lt;T&gt;&gt; T max(List&lt;T&gt; list)
+    → returns the maximum element
+
+Must explain: "&lt;T extends Number&gt; — what does 'extends' mean here for a generic?"
+Must explain: "What is the difference between List&lt;?&gt; and List&lt;T&gt;?"</pre>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><span class="icon">🎯</span> Final Interview Prep (Day 9–10)</div>
+        <div class="card-body">
+          <ul class="topic-list">
+            <li>Record himself doing a 5-minute project walkthrough — watch it back, fix the gaps</li>
+            <li>Write down 10 questions he's still unsure about — answer each in writing</li>
+            <li>Final mock run with you and your friend — full 45 minutes, scored</li>
+            <li>Push clean final version to GitHub — tidy commits, README with endpoint list</li>
+            <li>Rest the night before — no cramming at midnight</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><span class="icon">📝</span> Notes</div>
+        <div class="card-body">
+          <textarea class="notes-area" id="notes-6" placeholder="Revision progress, advanced topics covered, final readiness assessment..."></textarea>
+        </div>
+      </div>
+
+      <div class="day-status">
+        <button class="status-btn" id="status-6-pass" onclick="setStatus(6,'pass')">✓ Interview Ready</button>
+        <button class="status-btn" id="status-6-fail" onclick="setStatus(6,'fail')">✗ Still Gaps Remaining</button>
+      </div>
+    </div>
+
+    <!-- ════ FAQ BANK ════ -->
+    <div class="day-section" id="day-faq">
+      <div class="day-header">
+        <span class="day-badge" style="background:rgba(232,121,249,0.15);color:#e879f9;border:1px solid rgba(232,121,249,0.3);">FAQ Bank</span>
+        <div>
+          <h2>Most Frequently Asked Java Interview Questions</h2>
+          <p>Compiled from GeeksforGeeks, InterviewBit, Turing, and DataCamp. Click any question to expand the answer.</p>
+        </div>
+      </div>
+
+      <!-- Core Java OOP -->
+      <div class="card">
+        <div class="card-header"><span class="icon">☕</span> Core Java — OOP</div>
+        <div class="card-body">
+
+          <div class="challenge">
+            <div class="challenge-header" onclick="toggleChallenge(this)">
+              <div style="width:18px;flex-shrink:0"></div>
+              <span class="challenge-title">What are the 4 pillars of OOP?</span>
+              <span class="expand-icon">▶</span>
+            </div>
+            <div class="challenge-body">
+              <pre>Encapsulation — bundling data + methods; hide internals with private fields
+Abstraction — expose only what's necessary (interfaces, abstract classes)
+Inheritance — child class extends parent, reuses behaviour
+Polymorphism — same method name, different behaviour (overriding / overloading)
+
+Common follow-up: "Which pillar does method overriding demonstrate?" → Polymorphism.</pre>
+            </div>
+          </div>
+
+          <div class="challenge">
+            <div class="challenge-header" onclick="toggleChallenge(this)">
+              <div style="width:18px;flex-shrink:0"></div>
+              <span class="challenge-title">Interface vs Abstract Class — when to use each?</span>
+              <span class="expand-icon">▶</span>
+            </div>
+            <div class="challenge-body">
+              <pre>Interface:
+  - Pure contract — no state (fields must be static final)
+  - A class can implement MULTIPLE interfaces
+  - Use when unrelated classes share a behaviour (Comparable, Runnable)
+  - Java 8+: can have default and static methods
+
+Abstract Class:
+  - Can have state (instance fields), constructors, concrete methods
+  - Single inheritance only
+  - Use when classes share code AND an "is-a" relationship (Animal → Dog)
+
+Key rule: "prefer interfaces, use abstract class when you need to share state or behaviour"</pre>
+            </div>
+          </div>
+
+          <div class="challenge">
+            <div class="challenge-header" onclick="toggleChallenge(this)">
+              <div style="width:18px;flex-shrink:0"></div>
+              <span class="challenge-title">What is the difference between == and .equals()?</span>
+              <span class="expand-icon">▶</span>
+            </div>
+            <div class="challenge-body">
+              <pre>== compares REFERENCES (memory address)
+.equals() compares CONTENT (if overridden)
+
+Example:
+  String a = new String("hello");
+  String b = new String("hello");
+  a == b        → false (different objects)
+  a.equals(b)   → true  (same content)
+
+  String c = "hello";
+  String d = "hello";
+  c == d        → true (String pool — same literal)
+
+Always use .equals() for String and object comparison.
+Override both equals() AND hashCode() together (contract).</pre>
+            </div>
+          </div>
+
+          <div class="challenge">
+            <div class="challenge-header" onclick="toggleChallenge(this)">
+              <div style="width:18px;flex-shrink:0"></div>
+              <span class="challenge-title">What does the final keyword do?</span>
+              <span class="expand-icon">▶</span>
+            </div>
+            <div class="challenge-body">
+              <pre>final variable   → value cannot be reassigned (but object's internals can change)
+final method     → cannot be overridden by a subclass
+final class      → cannot be subclassed (e.g. String, Integer are final)
+
+Common trick question:
+  final List&lt;String&gt; list = new ArrayList&lt;&gt;();
+  list.add("hello");  ← ALLOWED (mutating content, not reassigning reference)
+  list = new ArrayList&lt;&gt;();  ← COMPILER ERROR (reassigning reference)</pre>
+            </div>
+          </div>
+
+          <div class="challenge">
+            <div class="challenge-header" onclick="toggleChallenge(this)">
+              <div style="width:18px;flex-shrink:0"></div>
+              <span class="challenge-title">What is method overloading vs method overriding?</span>
+              <span class="expand-icon">▶</span>
+            </div>
+            <div class="challenge-body">
+              <pre>Overloading (compile-time polymorphism):
+  Same method name, different parameter list — in the SAME class
+  int add(int a, int b)
+  double add(double a, double b)   ← different signature
+
+Overriding (runtime polymorphism):
+  Same method name AND signature — in a SUBCLASS
+  @Override annotation recommended
+  Parent ref can point to child object:
+    Animal a = new Dog();
+    a.sound();  → calls Dog's sound(), not Animal's</pre>
+            </div>
+          </div>
+
+          <div class="challenge">
+            <div class="challenge-header" onclick="toggleChallenge(this)">
+              <div style="width:18px;flex-shrink:0"></div>
+              <span class="challenge-title">What is the difference between JVM, JRE, and JDK?</span>
+              <span class="expand-icon">▶</span>
+            </div>
+            <div class="challenge-body">
+              <pre>JVM (Java Virtual Machine)
+  → Runs compiled bytecode (.class files). Platform-specific.
+  → Handles memory management, garbage collection.
+
+JRE (Java Runtime Environment)
+  → JVM + core class libraries. What end users need to RUN Java apps.
+
+JDK (Java Development Kit)
+  → JRE + compiler (javac) + debugger + tools. What developers need.
+
+Memory trick: JDK ⊃ JRE ⊃ JVM</pre>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Collections -->
+      <div class="card">
+        <div class="card-header"><span class="icon">📦</span> Collections Framework</div>
+        <div class="card-body">
+
+          <div class="challenge">
+            <div class="challenge-header" onclick="toggleChallenge(this)">
+              <div style="width:18px;flex-shrink:0"></div>
+              <span class="challenge-title">ArrayList vs LinkedList — when to use which?</span>
+              <span class="expand-icon">▶</span>
+            </div>
+            <div class="challenge-body">
+              <pre>ArrayList:
+  - Backed by a resizable array
+  - O(1) get by index — fast random access
+  - O(n) insert/delete in the middle (shifts elements)
+  - Use when: you read/access elements frequently
+
+LinkedList:
+  - Doubly-linked list of nodes
+  - O(1) insert/delete at head/tail
+  - O(n) get by index (traversal)
+  - Use when: you insert/delete frequently at ends
+
+In practice: ArrayList is almost always the right choice.
+LinkedList is rarely used for lists; it's more useful as a Deque.</pre>
+            </div>
+          </div>
+
+          <div class="challenge">
+            <div class="challenge-header" onclick="toggleChallenge(this)">
+              <div style="width:18px;flex-shrink:0"></div>
+              <span class="challenge-title">HashMap vs HashSet vs LinkedHashMap vs TreeMap</span>
+              <span class="expand-icon">▶</span>
+            </div>
+            <div class="challenge-body">
+              <pre>HashMap       → key-value pairs, O(1) get/put, NO ordering guaranteed
+HashSet       → unique values only (backed by HashMap), O(1) contains
+LinkedHashMap → HashMap + insertion order preserved
+TreeMap       → sorted by key (natural order or Comparator), O(log n)
+
+Common interview Q: "How does HashMap handle collisions?"
+→ Each bucket holds a linked list (Java 8+: becomes a red-black tree when bucket size &gt; 8)
+
+"Why must you override hashCode() if you override equals()?"
+→ Equal objects MUST have the same hash code. If you break this, HashMap loses your keys.</pre>
+            </div>
+          </div>
+
+          <div class="challenge">
+            <div class="challenge-header" onclick="toggleChallenge(this)">
+              <div style="width:18px;flex-shrink:0"></div>
+              <span class="challenge-title">What is the difference between Comparable and Comparator?</span>
+              <span class="expand-icon">▶</span>
+            </div>
+            <div class="challenge-body">
+              <pre>Comparable (java.lang):
+  - Implemented BY the class itself → "natural ordering"
+  - int compareTo(T other)
+  - Example: String, Integer implement Comparable
+  - Collections.sort(list) uses this
+
+Comparator (java.util):
+  - External comparison — you define it separately
+  - int compare(T a, T b)
+  - Use when: you don't own the class, or need multiple sort orders
+  - Example: sort employees by name OR by salary
+
+Lambda shortcut:
+  list.sort((a, b) -> a.getSalary() - b.getSalary());
+  list.sort(Comparator.comparing(Employee::getSalary));</pre>
+            </div>
+          </div>
+
+          <div class="challenge">
+            <div class="challenge-header" onclick="toggleChallenge(this)">
+              <div style="width:18px;flex-shrink:0"></div>
+              <span class="challenge-title">What is the difference between Iterator and ListIterator?</span>
+              <span class="expand-icon">▶</span>
+            </div>
+            <div class="challenge-body">
+              <pre>Iterator:
+  - Forward-only traversal
+  - Works on any Collection (List, Set, Map.entrySet)
+  - Methods: hasNext(), next(), remove()
+
+ListIterator:
+  - Bidirectional (forward AND backward)
+  - Only works on List
+  - Extra methods: hasPrevious(), previous(), add(), set()
+
+ConcurrentModificationException:
+  - If you modify a collection while iterating with a for-each loop → CME
+  - Safe removal: use iterator.remove() or iterate over a copy</pre>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Java 8 -->
+      <div class="card">
+        <div class="card-header"><span class="icon">⚡</span> Java 8+ Features</div>
+        <div class="card-body">
+
+          <div class="challenge">
+            <div class="challenge-header" onclick="toggleChallenge(this)">
+              <div style="width:18px;flex-shrink:0"></div>
+              <span class="challenge-title">What is a functional interface? Name the most important ones.</span>
+              <span class="expand-icon">▶</span>
+            </div>
+            <div class="challenge-body">
+              <pre>A functional interface has exactly ONE abstract method.
+Annotated with @FunctionalInterface (optional but recommended).
+Used as lambda targets.
+
+Key built-in functional interfaces:
+  Predicate&lt;T&gt;       → T → boolean       (test/filter)
+  Function&lt;T, R&gt;     → T → R             (transform/map)
+  Consumer&lt;T&gt;        → T → void          (forEach/print)
+  Supplier&lt;T&gt;        → () → T            (factory/lazy creation)
+  BiFunction&lt;T,U,R&gt;  → (T,U) → R        (two inputs)
+  UnaryOperator&lt;T&gt;   → T → T            (Function where T=R)
+  BinaryOperator&lt;T&gt;  → (T,T) → T        (reduce)
+
+  Runnable            → () → void         (thread task)
+  Callable&lt;T&gt;        → () → T (throws)   (thread task with result)</pre>
+            </div>
+          </div>
+
+          <div class="challenge">
+            <div class="challenge-header" onclick="toggleChallenge(this)">
+              <div style="width:18px;flex-shrink:0"></div>
+              <span class="challenge-title">map() vs flatMap() in Streams — what's the difference?</span>
+              <span class="expand-icon">▶</span>
+            </div>
+            <div class="challenge-body">
+              <pre>map() — transforms each element 1:1. Output stream has same count.
+  List&lt;String&gt; names = list.stream()
+      .map(String::toUpperCase)
+      .collect(toList());
+
+flatMap() — transforms each element to a stream, then FLATTENS them all into one.
+  List&lt;List&lt;Integer&gt;&gt; nested = [[1,2],[3,4],[5]];
+  List&lt;Integer&gt; flat = nested.stream()
+      .flatMap(Collection::stream)
+      .collect(toList());  // [1,2,3,4,5]
+
+Use flatMap when: each element maps to MULTIPLE values (e.g., sentences → words).</pre>
+            </div>
+          </div>
+
+          <div class="challenge">
+            <div class="challenge-header" onclick="toggleChallenge(this)">
+              <div style="width:18px;flex-shrink:0"></div>
+              <span class="challenge-title">What is Optional? How do you use it correctly?</span>
+              <span class="expand-icon">▶</span>
+            </div>
+            <div class="challenge-body">
+              <pre>Optional&lt;T&gt; is a container that may or may not hold a non-null value.
+Purpose: replace null returns and force callers to handle absence explicitly.
+
+Creating:
+  Optional.of(value)          → throws NPE if value is null
+  Optional.ofNullable(value)  → safe — wraps null as empty
+  Optional.empty()            → empty Optional
+
+Using:
+  opt.isPresent()             → boolean check
+  opt.get()                   → throws NoSuchElementException if empty (avoid)
+  opt.orElse("default")       → value or fallback
+  opt.orElseThrow(() → new RuntimeException("not found"))
+  opt.map(User::getEmail)     → transform if present
+  opt.ifPresent(System.out::println) → consume if present
+
+DO NOT: use Optional as a field type or method parameter — only for return types.</pre>
+            </div>
+          </div>
+
+          <div class="challenge">
+            <div class="challenge-header" onclick="toggleChallenge(this)">
+              <div style="width:18px;flex-shrink:0"></div>
+              <span class="challenge-title">What are the most useful Stream terminal operations?</span>
+              <span class="expand-icon">▶</span>
+            </div>
+            <div class="challenge-body">
+              <pre>collect(Collectors.toList())         → gather into a list
+collect(Collectors.toSet())          → gather into a set (deduped)
+collect(Collectors.groupingBy(...))  → group into Map&lt;Key, List&lt;T&gt;&gt;
+collect(Collectors.joining(", "))    → concatenate strings
+collect(Collectors.counting())       → count grouped elements
+
+count()          → long count of elements
+findFirst()      → Optional&lt;T&gt; first element
+anyMatch(pred)   → boolean — any element matches?
+allMatch(pred)   → boolean — all elements match?
+noneMatch(pred)  → boolean — no elements match?
+min(comparator)  → Optional&lt;T&gt; minimum
+max(comparator)  → Optional&lt;T&gt; maximum
+reduce(0, Integer::sum) → fold elements into one value
+forEach(consumer)       → terminal action, returns void</pre>
+            </div>
+          </div>
+
+          <div class="challenge">
+            <div class="challenge-header" onclick="toggleChallenge(this)">
+              <div style="width:18px;flex-shrink:0"></div>
+              <span class="challenge-title">What are default methods in interfaces? Why were they added?</span>
+              <span class="expand-icon">▶</span>
+            </div>
+            <div class="challenge-body">
+              <pre>Java 8 added default methods to interfaces so that new methods could be
+added to existing interfaces WITHOUT breaking all implementing classes.
+
+Example: Collection.stream() is a default method.
+If it were abstract, every class implementing Collection would have broken.
+
+  interface Vehicle {
+      void start();
+      default void honk() { System.out.println("Beep!"); }
+  }
+
+  class Car implements Vehicle {
+      public void start() { ... }
+      // honk() is inherited for free
+  }
+
+Conflict rule: if a class implements two interfaces with the same default method,
+it MUST override the method to resolve the ambiguity.</pre>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Exception Handling -->
+      <div class="card">
+        <div class="card-header"><span class="icon">🚨</span> Exception Handling</div>
+        <div class="card-body">
+
+          <div class="challenge">
+            <div class="challenge-header" onclick="toggleChallenge(this)">
+              <div style="width:18px;flex-shrink:0"></div>
+              <span class="challenge-title">Checked vs Unchecked exceptions — what's the difference?</span>
+              <span class="expand-icon">▶</span>
+            </div>
+            <div class="challenge-body">
+              <pre>Checked (extends Exception):
+  - Compiler FORCES you to handle them (try-catch or throws declaration)
+  - Represent recoverable conditions: file not found, network timeout
+  - Examples: IOException, SQLException, ClassNotFoundException
+
+Unchecked (extends RuntimeException):
+  - Compiler does NOT enforce handling
+  - Represent programmer errors / bugs
+  - Examples: NullPointerException, ArrayIndexOutOfBoundsException,
+              IllegalArgumentException, IllegalStateException
+
+Error (extends Error):
+  - JVM-level problems — never catch these
+  - Examples: OutOfMemoryError, StackOverflowError
+
+Rule of thumb: use unchecked exceptions for application code,
+checked exceptions only for external I/O where callers can reasonably recover.</pre>
+            </div>
+          </div>
+
+          <div class="challenge">
+            <div class="challenge-header" onclick="toggleChallenge(this)">
+              <div style="width:18px;flex-shrink:0"></div>
+              <span class="challenge-title">What happens in try-catch-finally? When does finally NOT run?</span>
+              <span class="expand-icon">▶</span>
+            </div>
+            <div class="challenge-body">
+              <pre>finally ALWAYS runs — after try and after any catch — even if:
+  - An exception is thrown and caught
+  - An exception is thrown and NOT caught
+  - A return statement is hit in try or catch
+
+finally does NOT run when:
+  - System.exit() is called
+  - The JVM crashes / is killed
+  - A daemon thread is abruptly stopped
+
+try-with-resources (Java 7+):
+  try (FileReader fr = new FileReader(file)) { ... }
+  → AutoCloseable.close() is called automatically
+  → Cleaner than finally blocks for resource cleanup</pre>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Spring Core -->
+      <div class="card">
+        <div class="card-header"><span class="icon">🌱</span> Spring Core — DI & Annotations</div>
+        <div class="card-body">
+
+          <div class="challenge">
+            <div class="challenge-header" onclick="toggleChallenge(this)">
+              <div style="width:18px;flex-shrink:0"></div>
+              <span class="challenge-title">What is Dependency Injection and why do we use it?</span>
+              <span class="expand-icon">▶</span>
+            </div>
+            <div class="challenge-body">
+              <pre>DI is a design pattern where a class receives its dependencies from outside
+instead of creating them itself.
+
+Without DI:
+  class OrderService {
+      PaymentService payment = new PaymentService(); // tight coupling
+  }
+
+With DI:
+  class OrderService {
+      private final PaymentService payment;
+      OrderService(PaymentService payment) { this.payment = payment; }
+  }
+  // Spring creates PaymentService and injects it
+
+Benefits:
+  - Loose coupling — easy to swap implementations
+  - Testable — inject mocks in unit tests
+  - Spring manages object lifecycle (singleton by default)
+
+Types: Constructor injection (preferred), Setter injection, Field injection (@Autowired on field — avoid)</pre>
+            </div>
+          </div>
+
+          <div class="challenge">
+            <div class="challenge-header" onclick="toggleChallenge(this)">
+              <div style="width:18px;flex-shrink:0"></div>
+              <span class="challenge-title">@Component vs @Service vs @Repository vs @Controller</span>
+              <span class="expand-icon">▶</span>
+            </div>
+            <div class="challenge-body">
+              <pre>All four are specializations of @Component — they register the class as a Spring bean.
+Functionally they're largely interchangeable, but semantics matter:
+
+@Component   → generic Spring-managed bean (catch-all)
+@Service     → business logic layer — no extra behaviour, but signals intent
+@Repository  → data access layer — adds automatic JPA exception translation
+              (translates DB-specific exceptions into Spring's DataAccessException)
+@Controller  → web layer — marks it as an MVC controller, returns views
+@RestController → @Controller + @ResponseBody — returns JSON/XML directly
+
+Use the right one for the right layer. Interviewers WILL ask if they're the same.</pre>
+            </div>
+          </div>
+
+          <div class="challenge">
+            <div class="challenge-header" onclick="toggleChallenge(this)">
+              <div style="width:18px;flex-shrink:0"></div>
+              <span class="challenge-title">What is @SpringBootApplication and what does it do?</span>
+              <span class="expand-icon">▶</span>
+            </div>
+            <div class="challenge-body">
+              <pre>@SpringBootApplication is a convenience annotation combining 3 annotations:
+
+  @Configuration       → this class defines Spring beans
+  @EnableAutoConfiguration → let Spring Boot auto-configure beans based on classpath
+  @ComponentScan       → scan this package (and sub-packages) for Spring components
+
+Auto-configuration example:
+  - You add spring-boot-starter-data-jpa to pom.xml
+  - Spring Boot sees Hibernate on the classpath
+  - It automatically creates DataSource, EntityManagerFactory, TransactionManager
+  - You don't write any of that config manually</pre>
+            </div>
+          </div>
+
+          <div class="challenge">
+            <div class="challenge-header" onclick="toggleChallenge(this)">
+              <div style="width:18px;flex-shrink:0"></div>
+              <span class="challenge-title">What is @Transactional and when do you use it?</span>
+              <span class="expand-icon">▶</span>
+            </div>
+            <div class="challenge-body">
+              <pre>@Transactional wraps the method in a database transaction.
+If the method completes → COMMIT. If a RuntimeException is thrown → ROLLBACK.
+
+Use it on service methods that perform multiple DB operations that must be atomic:
+  @Transactional
+  public void transferFunds(Long fromId, Long toId, double amount) {
+      accountRepo.debit(fromId, amount);    // step 1
+      accountRepo.credit(toId, amount);    // step 2 — if this fails, step 1 rolls back
+  }
+
+CRITICAL gotcha — self-invocation doesn't work:
+  class BookService {
+      public void doSomething() {
+          this.save();  // @Transactional on save() is BYPASSED
+      }
+      @Transactional
+      public void save() { ... }
+  }
+  // Spring's proxy is bypassed when calling from within the same class</pre>
+            </div>
+          </div>
+
+          <div class="challenge">
+            <div class="challenge-header" onclick="toggleChallenge(this)">
+              <div style="width:18px;flex-shrink:0"></div>
+              <span class="challenge-title">What is the Bean lifecycle in Spring?</span>
+              <span class="expand-icon">▶</span>
+            </div>
+            <div class="challenge-body">
+              <pre>Simplified lifecycle:
+  1. Spring scans and finds the class (@Component etc.)
+  2. Instantiates the bean (calls constructor)
+  3. Injects dependencies (@Autowired / constructor injection)
+  4. Calls @PostConstruct method (if any) — init logic
+  5. Bean is ready for use
+  6. On shutdown: calls @PreDestroy method (if any) — cleanup logic
+
+Bean scopes:
+  @Scope("singleton") → one instance per Spring container (DEFAULT)
+  @Scope("prototype") → new instance every time it's requested
+  @Scope("request")   → one per HTTP request (web apps)
+  @Scope("session")   → one per HTTP session (web apps)</pre>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Spring Data JPA -->
+      <div class="card">
+        <div class="card-header"><span class="icon">🗄</span> Spring Data JPA / Hibernate</div>
+        <div class="card-body">
+
+          <div class="challenge">
+            <div class="challenge-header" onclick="toggleChallenge(this)">
+              <div style="width:18px;flex-shrink:0"></div>
+              <span class="challenge-title">What does JpaRepository give you out of the box?</span>
+              <span class="expand-icon">▶</span>
+            </div>
+            <div class="challenge-body">
+              <pre>By extending JpaRepository&lt;Entity, ID&gt; you get for free:
+  save(entity)           → INSERT or UPDATE
+  findById(id)           → Optional&lt;T&gt;
+  findAll()              → List&lt;T&gt;
+  findAll(Sort)          → sorted list
+  findAll(Pageable)      → paginated result
+  deleteById(id)         → DELETE
+  existsById(id)         → boolean
+  count()                → long
+  saveAll(Iterable)      → batch save
+
+Derived query methods (Spring generates SQL from the method name):
+  findByTitle(String title)
+  findByAvailableTrue()
+  findByAuthorContainingIgnoreCase(String author)
+  findBySalaryGreaterThan(double amount)</pre>
+            </div>
+          </div>
+
+          <div class="challenge">
+            <div class="challenge-header" onclick="toggleChallenge(this)">
+              <div style="width:18px;flex-shrink:0"></div>
+              <span class="challenge-title">What is the difference between FetchType.LAZY and EAGER?</span>
+              <span class="expand-icon">▶</span>
+            </div>
+            <div class="challenge-body">
+              <pre>EAGER loading: related entities are loaded IMMEDIATELY with the parent query.
+  @ManyToOne(fetch = FetchType.EAGER)  ← default for @ManyToOne, @OneToOne
+
+LAZY loading: related entities are loaded ON DEMAND when accessed.
+  @OneToMany(fetch = FetchType.LAZY)   ← default for @OneToMany, @ManyToMany
+
+Problem with EAGER:
+  - Can load massive amounts of data you don't need
+  - Causes the N+1 query problem in @OneToMany
+
+N+1 problem:
+  Fetch 100 authors → runs 1 query
+  Access each author's books → runs 100 MORE queries (one per author)
+  Total: 101 queries instead of 1 or 2
+  Fix: use @EntityGraph or JOIN FETCH in JPQL</pre>
+            </div>
+          </div>
+
+          <div class="challenge">
+            <div class="challenge-header" onclick="toggleChallenge(this)">
+              <div style="width:18px;flex-shrink:0"></div>
+              <span class="challenge-title">What are the common JPA annotations you must know?</span>
+              <span class="expand-icon">▶</span>
+            </div>
+            <div class="challenge-body">
+              <pre>@Entity             → marks class as a JPA entity (maps to a DB table)
+@Table(name="...")  → override default table name
+@Id                 → primary key
+@GeneratedValue     → auto-generate PK (IDENTITY = DB auto-increment)
+@Column(name="...") → customize column name, nullable, length
+@Transient          → field is NOT persisted to the database
+
+Relationships:
+@OneToOne           → one entity relates to exactly one other
+@OneToMany          → one entity relates to many (e.g. Author → Books)
+@ManyToOne          → many entities relate to one (e.g. Book → Author)
+@ManyToMany         → many to many (e.g. Student ↔ Course)
+@JoinColumn         → specifies the foreign key column</pre>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Spring REST -->
+      <div class="card">
+        <div class="card-header"><span class="icon">🌐</span> REST API with Spring Boot</div>
+        <div class="card-body">
+
+          <div class="challenge">
+            <div class="challenge-header" onclick="toggleChallenge(this)">
+              <div style="width:18px;flex-shrink:0"></div>
+              <span class="challenge-title">@PathVariable vs @RequestParam vs @RequestBody</span>
+              <span class="expand-icon">▶</span>
+            </div>
+            <div class="challenge-body">
+              <pre>@PathVariable — extract value from the URL path
+  GET /api/books/42
+  @GetMapping("/api/books/{id}")
+  public Book get(@PathVariable Long id) { ... }
+
+@RequestParam — extract query parameter from the URL
+  GET /api/books?author=Martin
+  @GetMapping("/api/books")
+  public List&lt;Book&gt; search(@RequestParam String author) { ... }
+
+@RequestBody — deserialize JSON body into a Java object
+  POST /api/books   (with JSON body)
+  @PostMapping("/api/books")
+  public Book create(@RequestBody @Valid Book book) { ... }</pre>
+            </div>
+          </div>
+
+          <div class="challenge">
+            <div class="challenge-header" onclick="toggleChallenge(this)">
+              <div style="width:18px;flex-shrink:0"></div>
+              <span class="challenge-title">HTTP status codes every Java dev must know</span>
+              <span class="expand-icon">▶</span>
+            </div>
+            <div class="challenge-body">
+              <pre>2xx Success:
+  200 OK          → successful GET, PUT
+  201 Created     → successful POST (include Location header ideally)
+  204 No Content  → successful DELETE (no body)
+
+4xx Client Errors:
+  400 Bad Request        → invalid input, validation failed
+  401 Unauthorized       → not authenticated
+  403 Forbidden          → authenticated but not authorized
+  404 Not Found          → resource doesn't exist
+  409 Conflict           → e.g. duplicate email on registration
+
+5xx Server Errors:
+  500 Internal Server Error → unhandled exception (you don't want this in production)
+
+Spring helpers:
+  return ResponseEntity.ok(book);                      // 200
+  return ResponseEntity.status(HttpStatus.CREATED).body(book);  // 201
+  return ResponseEntity.notFound().build();             // 404
+  return ResponseEntity.noContent().build();            // 204</pre>
+            </div>
+          </div>
+
+          <div class="challenge">
+            <div class="challenge-header" onclick="toggleChallenge(this)">
+              <div style="width:18px;flex-shrink:0"></div>
+              <span class="challenge-title">What is @ControllerAdvice and how does it work?</span>
+              <span class="expand-icon">▶</span>
+            </div>
+            <div class="challenge-body">
+              <pre>@ControllerAdvice is a global exception handler across all controllers.
+Instead of wrapping every controller method in try-catch,
+you centralize error handling in one place.
+
+@ControllerAdvice
+public class GlobalExceptionHandler {
+
+    @ExceptionHandler(ResourceNotFoundException.class)
+    public ResponseEntity&lt;String&gt; handleNotFound(ResourceNotFoundException ex) {
+        return ResponseEntity.status(404).body(ex.getMessage());
+    }
+
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity&lt;Map&lt;String, String&gt;&gt; handleValidation(
+            MethodArgumentNotValidException ex) {
+        Map&lt;String, String&gt; errors = new HashMap&lt;&gt;();
+        ex.getBindingResult().getFieldErrors()
+          .forEach(e -&gt; errors.put(e.getField(), e.getDefaultMessage()));
+        return ResponseEntity.badRequest().body(errors);
+    }
+}</pre>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Quick fire -->
+      <div class="card">
+        <div class="card-header"><span class="icon">🎯</span> Quick-Fire: Most Commonly Tripped-Up Questions</div>
+        <div class="card-body">
+          <div class="question-item"><span class="q-num">Q</span> "Can you override a static method?" → No. Static methods are resolved at compile time (hidden, not overridden).</div>
+          <div class="question-item"><span class="q-num">Q</span> "Can a constructor be private?" → Yes. Used in Singleton pattern and factory methods.</div>
+          <div class="question-item"><span class="q-num">Q</span> "What is the difference between String, StringBuilder, StringBuffer?" → String is immutable. StringBuilder is mutable, not thread-safe. StringBuffer is mutable, thread-safe (synchronized).</div>
+          <div class="question-item"><span class="q-num">Q</span> "Is Java pass-by-value or pass-by-reference?" → Always pass-by-value. For objects, the VALUE of the reference is passed (so you can mutate the object but not reassign it).</div>
+          <div class="question-item"><span class="q-num">Q</span> "What is a singleton bean in Spring?" → Spring creates ONE instance of the bean for the entire application context and reuses it everywhere.</div>
+          <div class="question-item"><span class="q-num">Q</span> "What does @Valid do?" → Triggers Bean Validation on the annotated parameter. Without it, @NotBlank annotations on your entity are ignored.</div>
+          <div class="question-item"><span class="q-num">Q</span> "What is spring.jpa.hibernate.ddl-auto=create-drop?" → Hibernate creates tables on startup and drops them on shutdown. Use validate or none in production.</div>
+          <div class="question-item"><span class="q-num">Q</span> "What is an N+1 query problem?" → Fetching N parent records and then running one additional query per parent to load its children. Total: N+1 queries. Fix with JOIN FETCH or @EntityGraph.</div>
+        </div>
+      </div>
+
+    </div><!-- /day-faq -->
+
+  </div><!-- /content -->
+</div><!-- /main -->
+
+<script>
+  // ── State ──
+  const STATE_KEY = 'abhinav_drill_state';
+
+  function loadState() {
+    try { return JSON.parse(localStorage.getItem(STATE_KEY)) || {}; } catch { return {}; }
+  }
+  function saveState(s) { localStorage.setItem(STATE_KEY, JSON.stringify(s)); }
+
+  let state = loadState();
+
+  // All checkboxes
+  const ALL_CHECKS = [
+    '1-1','1-2','1-3',
+    '2-1','2-2','2-3','2-4',
+    '3-1','3-2','3-3','3-4',
+    '4-1','4-2','4-3','4-4',
+    '5-1',
+    '6-1','6-2','6-3','6-4'
+  ];
+
+  // ── Navigation ──
+  function showDay(n) {
+    document.querySelectorAll('.day-section').forEach(el => el.classList.remove('active'));
+    document.querySelectorAll('.day-nav-item').forEach(el => el.classList.remove('active'));
+    const section = document.getElementById('day-' + n);
+    if (section) section.classList.add('active');
+    const nav = document.querySelector('[data-day="' + n + '"]');
+    if (nav) nav.classList.add('active');
+    state.activeDay = n;
+    saveState(state);
+  }
+
+  // ── Toggle challenge expand ──
+  function toggleChallenge(header) {
+    const body = header.nextElementSibling;
+    const icon = header.querySelector('.expand-icon');
+    const isOpen = body.classList.contains('open');
+    body.classList.toggle('open', !isOpen);
+    icon.classList.toggle('open', !isOpen);
+  }
+
+  // ── Check/uncheck ──
+  function toggleCheck(e, id) {
+    e.stopPropagation();
+    const checked = !state['chk_' + id];
+    state['chk_' + id] = checked;
+    saveState(state);
+    applyCheck(id, checked);
+    updateProgress();
+    updateSidebarCounts();
+  }
+
+  function applyCheck(id, checked) {
+    const el = document.getElementById('chk-' + id);
+    const title = document.getElementById('ctitle-' + id);
+    if (!el) return;
+    el.classList.toggle('checked', checked);
+    if (title) title.classList.toggle('checked', checked);
+  }
+
+  // ── Status buttons ──
+  function setStatus(day, status) {
+    state['status_' + day] = status;
+    saveState(state);
+    const pass = document.getElementById('status-' + day + '-pass');
+    const fail = document.getElementById('status-' + day + '-fail');
+    pass.classList.remove('pass','fail');
+    fail.classList.remove('pass','fail');
+    if (status === 'pass') pass.classList.add('pass');
+    else fail.classList.add('fail');
+    updateSidebarCounts();
+  }
+
+  // ── Progress ──
+  function updateProgress() {
+    const total = ALL_CHECKS.length;
+    const done = ALL_CHECKS.filter(id => state['chk_' + id]).length;
+    const pct = total === 0 ? 0 : Math.round((done / total) * 100);
+    document.getElementById('barFill').style.width = pct + '%';
+    document.getElementById('progressLabel').textContent = done + ' / ' + total + ' tasks done';
+  }
+
+  // ── Sidebar counts ──
+  const DAY_CHECKS = {
+    1: ['1-1','1-2','1-3'],
+    2: ['2-1','2-2','2-3','2-4'],
+    3: ['3-1','3-2','3-3','3-4'],
+    4: ['4-1','4-2','4-3','4-4'],
+    5: [],
+    6: ['6-1','6-2','6-3','6-4']
+  };
+
+  function updateSidebarCounts() {
+    for (let d = 1; d <= 6; d++) {
+      const checks = DAY_CHECKS[d] || [];
+      const done = checks.filter(id => state['chk_' + id]).length;
+      const commits = (state['commits_' + d] || []).length;
+      const el = document.getElementById('nav-count-' + d);
+      if (el) {
+        let txt = checks.length > 0 ? done + '/' + checks.length : '';
+        if (commits > 0) {
+          const commitColor = commits >= COMMIT_TARGET ? 'var(--done)' : 'var(--java)';
+          txt += ` <span class="commit-nav-pill" style="background:${commitColor}20;color:${commitColor};">⎇ ${commits}</span>`;
+        }
+        el.innerHTML = txt;
+      }
+      const nav = document.querySelector('[data-day="' + d + '"]');
+      if (nav) {
+        const status = state['status_' + d];
+        nav.classList.toggle('completed', status === 'pass');
+        const dot = nav.querySelector('.dot');
+        if (dot) dot.style.background = status === 'pass' ? 'var(--done)' : '';
+      }
+    }
+  }
+
+  // ── Commits ──
+  const COMMIT_TARGET = 5;
+
+  function escapeHtml(s) {
+    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  function commitCardHtml(day) {
+    const commits = state['commits_' + day] || [];
+    const count = commits.length;
+    const met = count >= COMMIT_TARGET;
+    const statusColor = met ? 'var(--done)' : count > 0 ? 'var(--java)' : 'var(--muted)';
+    const badge = met
+      ? count + ' commits ✓'
+      : count + ' / ' + COMMIT_TARGET + ' target';
+
+    const listHtml = commits.length === 0
+      ? '<p class="commit-empty">No commits logged yet — paste a commit message or GitHub URL below.</p>'
+      : commits.map((c, i) => `
+          <div class="commit-item">
+            <span class="commit-dot"></span>
+            <div class="commit-content">
+              ${c.url
+                ? `<a href="${escapeHtml(c.url)}" target="_blank" class="commit-msg-link">${escapeHtml(c.message)}</a>`
+                : `<span class="commit-msg">${escapeHtml(c.message)}</span>`}
+              <span class="commit-time">${escapeHtml(c.time)}</span>
+            </div>
+            <button onclick="removeCommit(${day},${i})" class="commit-remove" title="Remove">✕</button>
+          </div>`).join('');
+
+    return `
+      <div class="card">
+        <div class="card-header">
+          <span class="icon">📦</span> Daily Git Commits
+          <span style="margin-left:auto;background:${statusColor}20;color:${statusColor};border:1px solid ${statusColor}40;font-size:0.72rem;padding:2px 10px;border-radius:99px;font-weight:700;">${badge}</span>
+        </div>
+        <div class="card-body">
+          <div class="commit-input-row">
+            <input type="text" id="commit-msg-${day}" placeholder="Commit message (e.g. Add Book entity and repository layer)" class="commit-input" onkeydown="if(event.key==='Enter')addCommit(${day})" />
+            <input type="text" id="commit-url-${day}" placeholder="GitHub commit URL (optional)" class="commit-url-input" onkeydown="if(event.key==='Enter')addCommit(${day})" />
+            <button onclick="addCommit(${day})" class="commit-add-btn">+ Add</button>
+          </div>
+          <div id="commit-list-${day}">${listHtml}</div>
+        </div>
+      </div>`;
+  }
+
+  function refreshCommitCard(day) {
+    const wrapper = document.getElementById('commit-wrap-' + day);
+    if (wrapper) wrapper.innerHTML = commitCardHtml(day);
+  }
+
+  function addCommit(day) {
+    const msgEl = document.getElementById('commit-msg-' + day);
+    const urlEl = document.getElementById('commit-url-' + day);
+    const msg = msgEl ? msgEl.value.trim() : '';
+    if (!msg) { if (msgEl) { msgEl.focus(); msgEl.style.borderColor='var(--mock)'; setTimeout(()=>msgEl.style.borderColor='',800); } return; }
+    if (!state['commits_' + day]) state['commits_' + day] = [];
+    const now = new Date();
+    const time = now.toLocaleDateString('en-US',{month:'short',day:'numeric'}) + ' · ' + now.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+    state['commits_' + day].push({ message: msg, url: urlEl ? urlEl.value.trim() : '', time });
+    saveState(state);
+    refreshCommitCard(day);
+    updateSidebarCounts();
+  }
+
+  function removeCommit(day, idx) {
+    if (!state['commits_' + day]) return;
+    state['commits_' + day].splice(idx, 1);
+    saveState(state);
+    refreshCommitCard(day);
+    updateSidebarCounts();
+  }
+
+  function insertCommitCards() {
+    [1,2,3,4,5,6].forEach(d => {
+      const notesArea = document.getElementById('notes-' + d);
+      if (!notesArea) return;
+      const notesCard = notesArea.closest('.card');
+      if (!notesCard) return;
+      const wrapper = document.createElement('div');
+      wrapper.id = 'commit-wrap-' + d;
+      notesCard.parentNode.insertBefore(wrapper, notesCard);
+      refreshCommitCard(d);
+    });
+  }
+
+  // ── Notes persistence ──
+  function setupNotes() {
+    [1,2,3,4,5,6].forEach(d => {
+      const el = document.getElementById('notes-' + d);
+      if (!el) return;
+      if (state['notes_' + d]) el.value = state['notes_' + d];
+      el.addEventListener('input', () => {
+        state['notes_' + d] = el.value;
+        saveState(state);
+      });
+    });
+  }
+
+  // ── Countdown ──
+  function updateCountdown() {
+    const interview = new Date('2026-07-06T09:00:00');
+    const now = new Date();
+    const diff = Math.ceil((interview - now) / (1000 * 60 * 60 * 24));
+    document.getElementById('daysLeft').textContent = Math.max(0, diff);
+  }
+
+  // ── Init ──
+  function init() {
+    // Restore checks
+    ALL_CHECKS.forEach(id => applyCheck(id, !!state['chk_' + id]));
+
+    // Restore status buttons
+    [1,2,3,4,5,6].forEach(d => {
+      const s = state['status_' + d];
+      if (s) setStatus(d, s);
+    });
+
+    // Restore active day
+    if (state.activeDay) showDay(state.activeDay);
+
+    insertCommitCards();
+    setupNotes();
+    updateProgress();
+    updateSidebarCounts();
+    updateCountdown();
+  }
+
+  init();
+</script>
+</body>
+</html>

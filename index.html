@@ -1862,6 +1862,7 @@ public class GlobalExceptionHandler {
     if (nav) nav.classList.add('active');
     state.activeDay = n;
     saveState(state);
+    autoSyncDay(n); // pull fresh commits from GitHub if config is set
   }
 
   // ── Toggle challenge expand ──
@@ -1965,7 +1966,8 @@ public class GlobalExceptionHandler {
     state.ghUsername = u;
     state.ghRepo = r;
     saveState(state);
-    setGhStatus('Saved — use "Sync from GitHub" on each day to pull commits', 'var(--done)');
+    setGhStatus('Saved — commits will auto-sync when you switch days', 'var(--done)');
+    autoSyncDay(typeof state.activeDay === 'number' ? state.activeDay : 1);
   }
 
   function setGhStatus(msg, color) {
@@ -1981,20 +1983,28 @@ public class GlobalExceptionHandler {
     if (state.ghUsername && state.ghRepo) setGhStatus('Repo: ' + state.ghUsername + '/' + state.ghRepo, 'var(--done)');
   }
 
-  async function syncCommits(day) {
+  const SYNC_COOLDOWN_MS = 5 * 60 * 1000; // 5 minutes between auto-syncs per day
+
+  async function syncCommits(day, silent = false) {
     const u = state.ghUsername, r = state.ghRepo;
-    if (!u || !r) { setGhStatus('Set GitHub username and repo above first', 'var(--mock)'); return; }
-    const btn = document.getElementById('sync-btn-' + day);
-    if (btn) { btn.disabled = true; btn.textContent = 'Syncing…'; }
+    if (!u || !r) {
+      if (!silent) setGhStatus('Set GitHub username and repo above first', 'var(--mock)');
+      return;
+    }
 
     const dates = DAY_DATES[day];
-    const url = `https://api.github.com/repos/${u}/${r}/commits?since=${dates.since}T00:00:00Z&until=${dates.until}T00:00:00Z&per_page=100`;
+    if (!dates) return;
+
+    const btn = document.getElementById('sync-btn-' + day);
+    if (!silent && btn) { btn.disabled = true; btn.textContent = 'Syncing…'; }
+
+    const apiUrl = `https://api.github.com/repos/${u}/${r}/commits?since=${dates.since}T00:00:00Z&until=${dates.until}T00:00:00Z&per_page=100`;
 
     try {
-      const res = await fetch(url, { headers: { 'Accept': 'application/vnd.github.v3+json' } });
+      const res = await fetch(apiUrl, { headers: { 'Accept': 'application/vnd.github.v3+json' } });
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
-        throw new Error(err.message || 'HTTP ' + res.status + ' — check username/repo are correct and repo is public');
+        throw new Error(err.message || 'HTTP ' + res.status + ' — is the repo public and does the username/repo match?');
       }
       const data = await res.json();
       if (!state['commits_' + day]) state['commits_' + day] = [];
@@ -2005,21 +2015,36 @@ public class GlobalExceptionHandler {
         const existing = state['commits_' + day].some(x => x.sha === sha);
         if (!existing) {
           const msg = c.commit.message.split('\n')[0];
-          const d = new Date(c.commit.author.date);
-          const time = d.toLocaleDateString('en-US',{month:'short',day:'numeric'}) + ' · ' + d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+          const ts = new Date(c.commit.author.date);
+          const time = ts.toLocaleDateString('en-US',{month:'short',day:'numeric'}) + ' · ' + ts.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
           state['commits_' + day].push({ message: '[' + sha + '] ' + msg, url: c.html_url, sha, time });
           added++;
         }
       });
+
+      state['lastSync_' + day] = Date.now();
       saveState(state);
       refreshCommitCard(day);
       updateSidebarCounts();
-      setGhStatus('Day ' + day + ': ' + added + ' new commit(s) synced (' + data.length + ' total)', 'var(--done)');
+
+      if (!silent) {
+        const total = (state['commits_' + day] || []).length;
+        setGhStatus('Day ' + day + ': ' + added + ' new commit(s) pulled · ' + total + ' total', 'var(--done)');
+      }
     } catch (e) {
-      setGhStatus('Sync failed: ' + e.message, 'var(--mock)');
+      if (!silent) setGhStatus('Sync failed: ' + e.message, 'var(--mock)');
     } finally {
-      if (btn) { btn.disabled = false; btn.textContent = '⎇ Sync from GitHub'; }
+      // btn may be detached after refreshCommitCard — that's fine, new btn renders fresh
+      const freshBtn = document.getElementById('sync-btn-' + day);
+      if (freshBtn) { freshBtn.disabled = false; freshBtn.textContent = '⎇ Sync from GitHub'; }
     }
+  }
+
+  function autoSyncDay(day) {
+    if (!state.ghUsername || !state.ghRepo) return;
+    if (typeof day !== 'number' || day < 1 || day > 6) return;
+    const lastSync = state['lastSync_' + day] || 0;
+    if (Date.now() - lastSync > SYNC_COOLDOWN_MS) syncCommits(day, true);
   }
 
   // ── Commits ──
@@ -2061,7 +2086,7 @@ public class GlobalExceptionHandler {
         </div>
         <div class="card-body">
           <div class="commit-input-row">
-            <input type="text" id="commit-msg-${day}" placeholder="Or add a commit manually…" class="commit-input" onkeydown="if(event.key==='Enter')addCommit(${day})" />
+            <input type="text" id="commit-msg-${day}" placeholder="Add a local note (this browser only — real commits sync from GitHub)" class="commit-input" onkeydown="if(event.key==='Enter')addCommit(${day})" />
             <button onclick="addCommit(${day})" class="commit-add-btn">+ Add</button>
           </div>
           <div id="commit-list-${day}">${listHtml}</div>
@@ -2147,6 +2172,9 @@ public class GlobalExceptionHandler {
     insertCommitCards();
     loadGhConfig();
     setupNotes();
+    // auto-sync the currently active day on page load
+    const activeDay = state.activeDay;
+    if (typeof activeDay === 'number' && activeDay >= 1 && activeDay <= 6) autoSyncDay(activeDay);
     updateProgress();
     updateSidebarCounts();
     updateCountdown();
